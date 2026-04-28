@@ -148,9 +148,18 @@ Each session is saved as a JSON file at `archiflow/<session-id>.json` inside the
 
 ---
 
-## Export
+## Export HTML
 
-Use **Export HTML** to generate a self-contained viewer file with the diagram data baked in — no API key or internet connection required. Share it as a standalone file.
+Click **↓ Export HTML** to generate a self-contained viewer file. The exported file has the diagram data (nodes, clusters, flows) baked directly into the HTML — no API key, no internet connection, no dependencies.
+
+The viewer supports:
+- Selecting and switching between flows
+- Step-by-step playback with Play / Prev / Next / Reset
+- Keyboard shortcuts (← → Space)
+- Zoom and pan
+- Speed control (½× 1× 2×)
+
+Share it as a single `.html` file — anyone can open it in a browser without installing anything.
 
 ![ArchFlow Viewer](screen/visualizer.jpg)
 
