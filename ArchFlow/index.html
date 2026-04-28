@@ -2313,7 +2313,9 @@ function loadFromHash() {
   try {
     const dsl = hashToDsl(hash.slice(5));
     document.getElementById('dslEd').value = dsl;
-    history.replaceState(null, '', location.pathname);
+    // Detach from any existing session — shared DSL starts fresh
+    setCurrentSession(null);
+    localStorage.removeItem('archiflow_dsl');
     return true;
   } catch(e) {
     return false;
@@ -2412,9 +2414,18 @@ function restoreSession() {
 
 document.getElementById('btnNewSession').onclick = newSession;
 
-// initial render
+window.addEventListener('hashchange', () => {
+  if (loadFromHash()) {
+    setCurrentSession(null);
+    updateHighlight();
+    renderDSL();
+  }
+});
+
+// initial render — restoreSession first, then hash overrides DSL if present
 renderKeyBar();
-if (!loadFromHash()) restoreSession();
+restoreSession();
+loadFromHash();
 updateHighlight();
 renderDSL();
 </script>
