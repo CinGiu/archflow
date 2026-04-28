@@ -145,22 +145,6 @@ Sessions can be persisted to any S3-compatible bucket and synced across devices.
 
 Each session is saved as a JSON file at `archiflow/<session-id>.json` inside the bucket. Autosave writes to the currently open session — if no named session is open, changes go to a local-only autosave slot.
 
-### CORS
-
-The bucket must allow cross-origin requests from the browser. Add a CORS rule that permits `GET`, `PUT`, `DELETE`, and `HEAD` from the origin where the app is served.
-
-Example CORS configuration:
-
-```json
-[
-  {
-    "AllowedOrigins": ["https://archflow.s3.cubbit.eu"],
-    "AllowedMethods": ["GET", "PUT", "DELETE", "HEAD"],
-    "AllowedHeaders": ["*"],
-    "ExposeHeaders": ["ETag"]
-  }
-]
-```
 
 ---
 
