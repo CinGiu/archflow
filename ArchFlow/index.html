@@ -161,6 +161,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   <div class="hdr-right">
     <button class="btn" id="btnRef">? DSL Syntax</button>
     <button class="btn" id="btnSessions">⊞ Sessions</button>
+    <button class="btn" id="btnShare">⤴ Share</button>
     <button class="btn" id="btnRender">⟳ Render</button>
     <button class="btn" id="btnSlide">↗ Export Slide</button>
     <button class="btn p" id="btnExport">↓ Export HTML</button>
@@ -2279,9 +2280,50 @@ window.addEventListener('mouseup', () => {
 /* ════════════════════════════════════════════
    EVENT BINDINGS
 ════════════════════════════════════════════ */
+/* ════════════════════════════════════════════
+   SHARE VIA URL HASH
+════════════════════════════════════════════ */
+function dslToHash(dsl) {
+  return btoa(unescape(encodeURIComponent(dsl)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function hashToDsl(encoded) {
+  const b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  return decodeURIComponent(escape(atob(b64)));
+}
+
+function shareURL() {
+  const dsl = document.getElementById('dslEd').value.trim();
+  if (!dsl) { addMsg('assistant', 'Write some DSL first, then share.'); return; }
+  const url = `${location.origin}${location.pathname}#dsl=${dslToHash(dsl)}`;
+  navigator.clipboard.writeText(url).then(() => {
+    const btn = document.getElementById('btnShare');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 2000);
+  }).catch(() => {
+    prompt('Copy this link:', url);
+  });
+}
+
+function loadFromHash() {
+  const hash = location.hash;
+  if (!hash.startsWith('#dsl=')) return false;
+  try {
+    const dsl = hashToDsl(hash.slice(5));
+    document.getElementById('dslEd').value = dsl;
+    history.replaceState(null, '', location.pathname);
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
 document.getElementById('btnRender').onclick = renderDSL;
 document.getElementById('btnSlide').onclick = exportSlide;
 document.getElementById('btnExport').onclick = exportViewer;
+document.getElementById('btnShare').onclick = shareURL;
 document.getElementById('btnSessions').onclick  = openSessions;
 document.getElementById('sessSaveBtn').onclick  = saveCurrentSession;
 document.getElementById('sessCloseBtn').onclick = closeSessions;
@@ -2372,7 +2414,7 @@ document.getElementById('btnNewSession').onclick = newSession;
 
 // initial render
 renderKeyBar();
-restoreSession();
+if (!loadFromHash()) restoreSession();
 updateHighlight();
 renderDSL();
 </script>
