@@ -131,4 +131,18 @@ Use **Export HTML** to generate a self-contained viewer file with the diagram da
 
 ## AI Assistant
 
-The built-in AI assistant (Mimir) can generate DSL from plain language descriptions. Describe your architecture in the chat panel and click **Apply to editor** to load the generated DSL. Mimir preserves any existing DSL and only modifies what you ask for.
+The built-in AI assistant can generate DSL from plain language descriptions. Describe your architecture in the chat panel and click **Apply to editor** to load the generated DSL. The assistant preserves any existing DSL and only modifies what you ask for.
+
+### LLM configuration
+
+> **Currently only supported with Mimir, Cubbit's internal LLM service.** The assistant is not compatible with OpenAI, Anthropic, or other public providers out of the box.
+
+The app calls the Mimir API directly from the browser using an OpenAI-compatible endpoint:
+
+| Setting | Value |
+|---------|-------|
+| Endpoint | `https://mimir.cubbit.dev/v1` |
+| Model | `vllm/mimir` |
+| Protocol | OpenAI Chat Completions (`POST /chat/completions`) |
+
+Enter your Mimir API key in the key bar at the top of the chat panel. The key is stored in `localStorage` and never sent anywhere other than `mimir.cubbit.dev`.
