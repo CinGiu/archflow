@@ -121,6 +121,49 @@ flow login "User Login" color:#EF9F27
 
 ---
 
+## Session storage (S3)
+
+Sessions can be persisted to any S3-compatible bucket and synced across devices. The app signs requests with AWS Signature V4 directly from the browser — no backend required.
+
+### Setup
+
+1. Open **⊞ Sessions** → **☁ S3**
+2. Fill in the fields:
+
+| Field | Description |
+|-------|-------------|
+| Endpoint URL | Your S3-compatible endpoint (e.g. `https://s3.cubbit.eu`) |
+| Bucket | Bucket name |
+| Access Key | S3 API key ID |
+| Secret Key | S3 API secret |
+
+3. Click **Save config**, then **↓ Sync from S3** to pull existing sessions.
+
+> The region is hardcoded to `us-east-1` for signature purposes, which is compatible with most S3-compatible providers regardless of actual region.
+
+### How sessions are stored
+
+Each session is saved as a JSON file at `archiflow/<session-id>.json` inside the bucket. Autosave writes to the currently open session — if no named session is open, changes go to a local-only autosave slot.
+
+### CORS
+
+The bucket must allow cross-origin requests from the browser. Add a CORS rule that permits `GET`, `PUT`, `DELETE`, and `HEAD` from the origin where the app is served.
+
+Example CORS configuration:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://archflow.s3.cubbit.eu"],
+    "AllowedMethods": ["GET", "PUT", "DELETE", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"]
+  }
+]
+```
+
+---
+
 ## Export
 
 Use **Export HTML** to generate a self-contained viewer file with the diagram data baked in — no API key or internet connection required. Share it as a standalone file.
