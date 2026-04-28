@@ -6,6 +6,8 @@ A browser-based tool for creating and animating microservice architecture diagra
 
 ![ArchFlow Studio](screen/archflow-studio.jpg)
 
+> 🎬 [Demo video](screen/demo.mov)
+
 ---
 
 ## Running locally
