@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArchFlow Studio</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f14;--bg2:#13151c;--bg3:#1a1d26;--bg4:#22253a;
+  --border:#252836;--border2:#363a52;
+  --text:#e2e4ee;--text2:#8a90b0;--text3:#4e5270;
+  --green:#a8d4a0;--red:#E24B4A;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code',monospace;
+  --sans:'Inter',system-ui,sans-serif;
+  --r:8px;--r2:12px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15.5px}
+
+/* ── Header ── */
+.hdr{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;height:44px}
+.hdr-logo{font-size:16.5px;font-weight:600;letter-spacing:-.02em}
+.hdr-logo em{color:var(--text2);font-style:normal;font-weight:400}
+.badge{font-size:11.5px;font-family:var(--mono);background:var(--bg4);border:1px solid var(--border2);color:var(--text3);padding:2px 7px;border-radius:20px}
+.hdr-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+/* ── Buttons ── */
+.btn{padding:5px 13px;font-size:13.5px;font-family:var(--sans);background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text2);cursor:pointer;transition:all .14s;white-space:nowrap;line-height:1.4}
+.btn:hover{color:var(--text);border-color:var(--text3)}
+.btn.p{background:var(--bg4);color:var(--text);border-color:var(--border2)}
+.btn:disabled{opacity:.35;cursor:default;pointer-events:none}
+
+/* ── Layout ── */
+.main{display:flex;height:calc(100vh - 44px);overflow:hidden}
+.panel{display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;gap:8px;padding:7px 13px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg2);height:38px}
+.ph-title{font-size:12.5px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;font-family:var(--mono)}
+
+/* ── Chat panel ── */
+.chat{width:33%;border-right:1px solid var(--border);min-width:260px}
+.key-bar{display:flex;align-items:center;gap:7px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--bg3);flex-shrink:0}
+.key-bar input{flex:1;background:var(--bg);border:1px solid var(--border2);border-radius:5px;color:var(--text2);font-family:var(--mono);font-size:12.5px;padding:4px 8px;outline:none;min-width:0}
+.key-bar input:focus{border-color:var(--text3)}
+.key-bar input::placeholder{color:var(--text3)}
+.key-ok{font-size:11.5px;font-family:var(--mono);color:var(--green);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+.msg{display:flex;flex-direction:column;gap:3px}
+.msg-role{font-size:11.5px;font-family:var(--mono);color:var(--text3);letter-spacing:.07em;text-transform:uppercase}
+.msg-body{font-size:14px;line-height:1.65;color:var(--text2);background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:9px 11px}
+.msg.user .msg-body{color:var(--text);background:var(--bg3);border-color:var(--border2)}
+.msg-code{background:var(--bg);border:1px solid var(--border2);border-radius:var(--r);padding:9px 12px;font-size:12.5px;font-family:var(--mono);color:var(--green);overflow-x:auto;white-space:pre;line-height:1.6;margin-top:5px}
+.msg-apply{margin-top:5px;align-self:flex-start}
+.msg.sys{margin:2px 0}.msg.sys .msg-body{font-size:11.5px;color:var(--text3);background:transparent;border:none;border-top:1px solid var(--border);border-radius:0;padding:5px 0;text-align:center;font-family:var(--mono);letter-spacing:.04em}
+.chat-input{padding:10px;border-top:1px solid var(--border);flex-shrink:0;display:flex;flex-direction:column;gap:7px}
+.chat-ta{resize:none;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-family:var(--sans);font-size:14px;padding:8px 11px;min-height:68px;outline:none;width:100%;transition:border-color .14s;line-height:1.55}
+.chat-ta:focus{border-color:var(--text3)}
+.chat-row{display:flex;gap:8px;align-items:center}
+.chat-hint{font-size:11.5px;color:var(--text3);font-family:var(--mono)}
+.ldot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--text3);animation:pu 1s ease-in-out infinite}
+@keyframes pu{0%,100%{opacity:.25}50%{opacity:1}}
+
+/* ── Right side ── */
+.right{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.editor-panel{height:38%;border-bottom:1px solid var(--border)}
+.dsl-wrap{position:relative;flex:1;overflow:hidden;background:var(--bg)}
+.dsl-hl{position:absolute;inset:0;padding:11px 15px;font-family:var(--mono);font-size:13px;line-height:1.7;white-space:pre-wrap;word-wrap:break-word;overflow:hidden;pointer-events:none;tab-size:2;color:#e2e4ee;user-select:none}
+.dsl-ta{position:absolute;inset:0;resize:none;background:transparent;border:none;outline:none;color:transparent;caret-color:#a8d4a0;font-family:var(--mono);font-size:13px;line-height:1.7;padding:11px 15px;width:100%;height:100%;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;tab-size:2;z-index:1}
+.dsl-err{font-size:11.5px;color:var(--red);font-family:var(--mono);max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-drop{position:absolute;z-index:200;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;overflow:hidden;box-shadow:0 4px 20px #0008;min-width:150px;max-height:200px;overflow-y:auto}
+.ac-item{padding:5px 11px;font-family:var(--mono);font-size:12.5px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.ac-item.sel,.ac-item:hover{background:var(--bg4);color:var(--text)}
+.ac-badge{font-size:10px;color:var(--text3);margin-left:auto;padding-left:8px}
+
+/* ── Preview panel ── */
+.preview{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.flow-bar{display:flex;gap:5px;align-items:center;flex-wrap:wrap;flex:1;overflow:hidden}
+.fbt{display:flex;align-items:center;gap:6px;padding:5px 13px 5px 15px;font-size:13.5px;font-weight:600;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;color:var(--text2);cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s;position:relative;overflow:hidden;flex-shrink:0;letter-spacing:-.01em}
+.fbt::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--fc,#555);opacity:.35;transition:opacity .15s,width .15s}
+.fbt:hover{color:var(--text);border-color:var(--fc);background:var(--bg4)}
+.fbt:hover::before{opacity:.8}
+.fbt.active{border-color:var(--fc);color:var(--text);background:var(--bg4);box-shadow:0 0 0 1px var(--fc),0 0 12px -3px var(--fc)}
+.fbt.active::before{opacity:1;width:5px}
+.fdot{width:8px;height:8px;border-radius:50%;background:var(--fc);flex-shrink:0;box-shadow:0 0 6px var(--fc)}
+.speed-row{display:flex;gap:3px;align-items:center;margin-left:4px;flex-shrink:0}
+.sl{font-size:11.5px;color:var(--text3);font-family:var(--mono);margin-right:2px}
+.sbt{padding:3px 7px;font-size:11.5px;font-family:var(--mono);background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--text3);cursor:pointer;transition:all .12s}
+.sbt:hover{color:var(--text2)}
+.sbt.active{background:var(--bg4);border-color:var(--border2);color:var(--text2)}
+
+/* ── Canvas ── */
+.canvas-area{flex:1;overflow:hidden;position:relative;background:var(--bg2)}
+.canvas-area svg{width:100%;height:100%;cursor:grab}
+.canvas-area svg.dragging{cursor:grabbing}
+.zoom-ctrl{position:absolute;bottom:44px;right:10px;display:flex;flex-direction:column;gap:3px;z-index:10}
+.zoom-ctrl button{width:26px;height:26px;padding:0;font-size:15px;line-height:1;background:var(--bg3);border:1px solid var(--border2);border-radius:5px;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s}
+.zoom-ctrl button:hover{border-color:var(--border3);color:var(--text)}
+.info-panel{position:absolute;top:10px;right:10px;background:rgba(13,15,20,.93);border:1px solid var(--border2);border-radius:var(--r);padding:8px 12px;min-width:185px;max-width:230px;pointer-events:none;opacity:0;transition:opacity .2s}
+.info-panel.show{opacity:1}
+.it{font-size:10.5px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.ic{font-size:13px;font-weight:500;font-family:var(--mono);word-break:break-all;margin-bottom:2px}
+.ir{font-size:12px;color:var(--text2)}
+.step-dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--border2);transition:all .18s}
+.sdot.done{background:var(--sc);opacity:.38}
+.sdot.cur{background:var(--sc);transform:scale(1.5)}
+
+/* ── Timeline ── */
+.tl-wrap{display:flex;align-items:center;padding:5px 11px;border-top:1px solid var(--border);overflow-x:auto;min-height:44px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;flex-shrink:0;background:var(--bg2);gap:0}
+.tl-empty{font-size:12.5px;color:var(--text3);width:100%;text-align:center;font-family:var(--mono)}
+.tl-nd{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 6px;border-radius:5px;cursor:pointer;flex-shrink:0;transition:background .12s}
+.tl-nd:hover{background:var(--bg3)}
+.tl-svc{font-size:11.5px;font-family:var(--mono);color:var(--text3);white-space:nowrap}
+.tl-api{font-size:10px;font-family:var(--mono);color:var(--text3);white-space:nowrap;max-width:78px;overflow:hidden;text-overflow:ellipsis}
+.tl-nd.done .tl-svc,.tl-nd.done .tl-api{color:var(--text2)}
+.tl-nd.cur{background:var(--bg4)}
+.tl-nd.cur .tl-svc{color:var(--text)}
+.tl-nd.cur .tl-api{color:var(--text2)}
+.tl-arr{font-size:10.5px;color:var(--text3);padding:0 1px;flex-shrink:0;font-family:var(--mono)}
+.tl-arr.done{color:var(--text2)}
+
+/* ── Sessions modal ── */
+.sess-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;display:flex;align-items:center;justify-content:center}
+.sess-modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);width:540px;max-height:78vh;display:flex;flex-direction:column;overflow:hidden}
+.sess-mhdr{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sess-mhdr-title{font-size:13.5px;font-weight:600;flex:1}
+.sess-s3cfg{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:9px;background:var(--bg3)}
+.s3-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.s3-field{display:flex;flex-direction:column;gap:3px}
+.s3-field label{font-size:11.5px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+.s3-field input{background:var(--bg);border:1px solid var(--border2);border-radius:5px;color:var(--text2);font-family:var(--mono);font-size:12.5px;padding:5px 8px;outline:none}
+.s3-field input:focus{border-color:var(--text3)}
+.s3-field input::placeholder{color:var(--text3)}
+.s3-row{display:flex;align-items:center;gap:8px}
+.s3-status{font-size:11.5px;font-family:var(--mono);flex:1}
+.sess-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+.sess-empty{font-size:12.5px;color:var(--text3);font-family:var(--mono);text-align:center;padding:24px 0}
+.sess-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:var(--r);background:var(--bg3);border:1px solid transparent;transition:border-color .12s}
+.sess-item:hover{border-color:var(--border2)}
+.sess-info{flex:1;min-width:0;cursor:pointer}
+.sess-name{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sess-meta{font-size:11.5px;font-family:var(--mono);color:var(--text3);margin-top:1px}
+.sess-del{padding:3px 7px;font-size:12.5px;font-family:var(--mono);background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--text3);cursor:pointer;flex-shrink:0;transition:all .12s}
+.sess-del:hover{border-color:var(--red);color:var(--red)}
+.sess-autosave{opacity:.75}
+.sess-autosave:hover{opacity:1}
+.cluster-dns{opacity:0;transition:opacity .18s}
+.cluster-dns.cluster-dns-hover,.cluster-dns.cluster-dns-active{opacity:1}
+.canvas-area svg.rband{cursor:crosshair}
+
+/* ── Controls ── */
+.ctrl-bar{display:flex;gap:5px;align-items:center;padding:5px 11px;border-top:1px solid var(--border);flex-shrink:0}
+.ctrl-status{font-size:11.5px;color:var(--text3);font-family:var(--mono);margin-left:auto}
+.kbhint{font-size:11.5px;color:var(--text3);font-family:var(--mono);padding-left:4px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-logo">ArchFlow <em>Studio</em></div>
+  <span class="badge">v1.1</span>
+  <div class="hdr-right">
+    <button class="btn" id="btnRef">? DSL Syntax</button>
+    <button class="btn" id="btnSessions">⊞ Sessions</button>
+    <button class="btn" id="btnRender">⟳ Render</button>
+    <button class="btn" id="btnSlide">↗ Export Slide</button>
+    <button class="btn p" id="btnExport">↓ Export HTML</button>
+  </div>
+</div>
+
+<!-- Sessions modal -->
+<div class="sess-overlay" id="sessOverlay" style="display:none">
+  <div class="sess-modal">
+    <div class="sess-mhdr">
+      <span class="sess-mhdr-title">Saved sessions</span>
+      <button class="btn p" id="sessSaveBtn" style="font-size:12.5px;padding:4px 11px">+ Save current</button>
+      <button class="btn" id="sessS3Btn" style="font-size:12.5px;padding:4px 11px">☁ S3</button>
+      <button class="btn" id="sessCloseBtn" style="font-size:14.5px;padding:3px 9px">×</button>
+    </div>
+    <div class="sess-s3cfg" id="sessS3Cfg" style="display:none">
+      <div class="s3-grid">
+        <div class="s3-field" style="grid-column:1/-1">
+          <label>Endpoint URL</label>
+          <input id="s3Endpoint" placeholder="https://s3.cubbit.eu" autocomplete="off">
+        </div>
+        <div class="s3-field" style="grid-column:1/-1">
+          <label>Bucket</label>
+          <input id="s3Bucket" placeholder="my-bucket" autocomplete="off">
+        </div>
+        <div class="s3-field">
+          <label>Access Key (API Key)</label>
+          <input id="s3AccessKey" placeholder="AKIAIOSFODNN7EXAMPLE" autocomplete="off">
+        </div>
+        <div class="s3-field">
+          <label>Secret Key (API Secret)</label>
+          <input id="s3SecretKey" type="password" placeholder="●●●●●●●●" autocomplete="off">
+        </div>
+      </div>
+      <div class="s3-row">
+        <button class="btn p" id="s3SaveCfgBtn" style="font-size:12.5px;padding:4px 11px">Save config</button>
+        <button class="btn" id="s3SyncBtn" style="font-size:12.5px;padding:4px 11px">↓ Sync from S3</button>
+        <span class="s3-status" id="s3Status"></span>
+      </div>
+    </div>
+    <div class="sess-list" id="sessList"></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ── CHAT ── -->
+  <div class="panel chat">
+    <div class="ph">
+      <span class="ph-title">AI Assistant</span>
+      <span id="chatStatus" style="font-size:11.5px;color:var(--text3);font-family:var(--mono);margin-left:auto"></span>
+      <button class="btn" id="btnNewSession" style="margin-left:8px;padding:2px 8px;font-size:11.5px">↺ New session</button>
+    </div>
+    <div class="key-bar" id="keyBar">
+      <span style="font-size:11.5px;font-family:var(--mono);color:var(--text3);flex-shrink:0">API key</span>
+      <input type="password" id="keyInput" placeholder="mimir key...">
+      <button class="btn" id="keySet" style="flex-shrink:0;padding:3px 9px;font-size:12.5px">Save</button>
+    </div>
+    <div class="msgs" id="msgs">
+      <div class="msg">
+        <div class="msg-role">assistant</div>
+        <div class="msg-body">Hello! Describe your architecture in plain language and I'll generate the <strong>ArchFlow DSL</strong> ready to render.<br><br>Or use <strong>? DSL Syntax</strong> to see the format, or edit the DSL directly in the editor on the right.</div>
+      </div>
+    </div>
+    <div class="chat-input">
+      <textarea class="chat-ta" id="chatIn" rows="4" placeholder="E.g.: I have an API gateway in front of three microservices — Auth, Orders and Payments. Orders talks to Payments and publishes events to Kafka. I want to see the login flow and the order creation flow..."></textarea>
+      <div class="chat-row">
+        <button class="btn p" id="btnSend">Send ↗</button>
+        <span class="chat-hint">Shift+⏎ for new line</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT SIDE ── -->
+  <div class="right">
+
+    <!-- DSL editor -->
+    <div class="panel editor-panel">
+      <div class="ph">
+        <span class="ph-title">ArchFlow DSL</span>
+        <span id="autosaveStatus" style="font-size:11.5px;color:var(--text3);margin-left:8px"></span>
+        <span id="dslErr" class="dsl-err"></span>
+      </div>
+      <div class="dsl-wrap">
+        <div id="dslHl" class="dsl-hl" aria-hidden="true"></div>
+        <textarea class="dsl-ta" id="dslEd" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+        <div id="acDrop" class="ac-drop" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="panel preview">
+      <div class="ph">
+        <div class="flow-bar" id="flowBar">
+          <span class="tl-empty" style="text-align:left;font-size:12.5px;width:auto">render the DSL to see flows</span>
+        </div>
+        <div class="speed-row">
+          <span class="sl">speed</span>
+          <button class="sbt" data-ms="2200">½×</button>
+          <button class="sbt active" data-ms="1100">1×</button>
+          <button class="sbt" data-ms="500">2×</button>
+        </div>
+      </div>
+      <div class="canvas-area" id="canvasArea">
+        <svg id="previewSvg" viewBox="0 0 740 440" preserveAspectRatio="xMidYMid meet">
+          <text x="370" y="220" text-anchor="middle" fill="#363a52" font-size="14.5" font-family="JetBrains Mono,monospace">write or generate DSL → click Render</text>
+        </svg>
+        <div class="info-panel" id="infoPanel">
+          <div class="it" id="iTag"></div>
+          <div class="ic" id="iCall"></div>
+          <div class="ir" id="iRoute"></div>
+        </div>
+        <div class="step-dots" id="stepDots"></div>
+        <div class="zoom-ctrl" id="zoomCtrl">
+          <button id="zoomIn"  title="Zoom in">+</button>
+          <button id="zoomFit" title="Reset view">⊡</button>
+          <button id="zoomOut" title="Zoom out">−</button>
+        </div>
+      </div>
+      <div class="tl-wrap" id="tl"><span class="tl-empty">←</span></div>
+      <div class="ctrl-bar">
+        <button class="btn p" id="btnPlay" disabled>▶ Play</button>
+        <button class="btn" id="btnPrev" disabled>← Prev</button>
+        <button class="btn" id="btnNext" disabled>Next →</button>
+        <button class="btn" id="btnReset" disabled>↺ Reset</button>
+        <span class="kbhint">← → space</span>
+        <span class="ctrl-status" id="ctrlStatus"></span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   DSL REFERENCE
+════════════════════════════════════════════ */
+const DSL_REF = `# ArchFlow DSL v1 — Syntax Reference
+
+# ── Nodes ────────────────────────────────────
+node <id> "<label>" type:<client|edge|rp|svc|evt|db> [emoji:<emoji>] [pos:<x>,<y>]
+
+  client 👤  Browser, Mobile App, User      → above gateway
+  edge   🌐  API Gateway, Load Balancer      → top layer
+  rp     🔁  Reverse Proxy (nginx, haproxy)  → top layer
+  svc    ⚙️  Microservice, REST API          → middle layer
+  evt    📨  Kafka, Queue, Event Bus         → middle layer
+  db     🗄️  Database, Cache, Object Store   → bottom layer
+
+  emoji: optional, overrides the default per-type emoji
+  pos:   optional, manual position in SVG coords (set automatically by dragging)
+
+# ── Clusters ─────────────────────────────────
+cluster "<label>" [id1, id2, ...] color:<#hex>
+cluster "<label>" [id1, id2, ...] color:<#hex> type:<zone> dns:"hostname"
+
+  type (optional, zone-based layout):
+    gateway     → top row, full width
+    coordinator → left column
+    swarm       → right column
+    database    → below coordinator (left)
+
+  dns (optional): shown on hover or when a flow step enters the cluster.
+
+# ── Flows ────────────────────────────────────
+flow <id> "<label>" color:<#hex>
+  <from> -> <to>          "<API call>"  [note:"context"]
+  <from> -> [t1, t2, t3]  "<API call>"  [note:"context"]  ← fork
+
+  ← steps MUST be indented (spaces or tab)
+
+# ── Suggested colors ─────────────────────────
+Cluster: #BA7517  #185FA5  #0F6E56  #534AB7  #993556
+Flow:    #EF9F27  #5DCAA5  #AFA9EC  #F09595  #97C459
+
+# ── Minimal example ──────────────────────────
+node gw   "API Gateway"   type:edge
+node auth "Auth Service"  type:svc
+node db   "Auth DB"       type:db
+
+cluster "Edge"     [gw]   color:#BA7517
+cluster "Services" [auth] color:#185FA5
+cluster "Data"     [db]   color:#534AB7
+
+flow login "User Login" color:#EF9F27
+  gw   -> auth "POST /auth/login"  note:"credentials"
+  auth -> db   "SELECT user"
+  db   -> auth "{ hash, userId }"
+  auth -> gw   "200 { token: JWT }"`;
+
+/* ════════════════════════════════════════════
+   DSL PARSER
+════════════════════════════════════════════ */
+function parseDSL(text) {
+  const nodes = {}, clusters = [], flows = [], errors = [];
+  let flow = null;
+
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const indented = /^\s/.test(raw);
+
+    if (!indented) {
+      flow = null;
+      if (line.startsWith('node ')) {
+        const m = line.match(/^node\s+(\w+)\s+"([^"]+)"\s+type:(\w+)(?:\s+emoji:(\S+))?(?:\s+pos:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?))?/);
+        if (m) nodes[m[1]] = { label: m[2], sub: m[3], emoji: m[4] || null,
+          posX: m[5] != null ? parseFloat(m[5]) : null,
+          posY: m[6] != null ? parseFloat(m[6]) : null };
+        else errors.push('node: invalid syntax → ' + line);
+      } else if (line.startsWith('cluster ')) {
+        const m = line.match(/^cluster\s+"([^"]+)"\s+\[([^\]]+)\]\s+color:(\S+)(?:\s+type:(\w+))?(?:\s+dns:"([^"]*)")?/);
+        if (m) {
+          const clNodes = m[2].split(',').map(s => s.trim()).filter(Boolean);
+          for (const nid of clNodes) { if (!nodes[nid]) errors.push(`Undefined node: "${nid}" in cluster "${m[1]}"`); }
+          clusters.push({ label: m[1], nodes: clNodes, color: m[3], type: m[4] || null, dns: m[5] || null });
+        } else errors.push('cluster: invalid syntax → ' + line);
+      } else if (line.startsWith('flow ')) {
+        const m = line.match(/^flow\s+(\w+)\s+"([^"]+)"\s+color:(\S+)/);
+        if (m) { flow = { id: m[1], label: m[2], color: m[3], steps: [] }; flows.push(flow); }
+        else errors.push('flow: invalid syntax → ' + line);
+      }
+    } else if (flow) {
+      const m = line.match(/^(\w+)\s*->\s*(\[[\w,\s]+\]|\w+)\s+"([^"]+)"(?:\s+note:"([^"]*)")?/);
+      if (m) {
+        if (!nodes[m[1]]) errors.push(`Undefined node: "${m[1]}"`);
+        const rawT = m[2];
+        const t = rawT.startsWith('[')
+          ? rawT.slice(1,-1).split(',').map(s => s.trim()).filter(Boolean)
+          : rawT;
+        (Array.isArray(t) ? t : [t]).forEach(id => { if (!nodes[id]) errors.push(`Undefined node: "${id}"`); });
+        flow.steps.push({ f: m[1], t, api: m[3], note: m[4] || '' });
+      }
+    }
+  }
+
+  // derive edges
+  const eSet = new Map();
+  for (const fl of flows) for (const s of fl.steps) {
+    for (const t of (Array.isArray(s.t) ? s.t : [s.t])) {
+      const k = [s.f, t].sort().join('|');
+      if (!eSet.has(k)) eSet.set(k, [s.f, t]);
+    }
+  }
+
+  return { nodes, clusters, flows, edges: [...eSet.values()], errors };
+}
+
+/* ════════════════════════════════════════════
+   AUTO-LAYOUT
+════════════════════════════════════════════ */
+const TYPE_LAYER = { client: -1, edge: 0, gw: 0, rp: 0, svc: 1, evt: 1, db: 2 };
+const LAYER_Y    = { '-1': -50, 0: 72, 1: 220, 2: 385 };
+const TYPE_STYLE = {
+  client:{ fill: '#110a1a', stroke: '#9333ea' },
+  edge:  { fill: '#0f0c01', stroke: '#BA7517' },
+  rp:    { fill: '#05131a', stroke: '#0891b2' },
+  svc:   { fill: '#020c18', stroke: '#185FA5' },
+  evt:   { fill: '#031009', stroke: '#0F6E56' },
+  db:    { fill: '#0a0918', stroke: '#534AB7' },
+};
+const TYPE_EMOJI = { client: '👤', edge: '🌐', rp: '🔁', svc: '⚙️', evt: '📨', db: '🗄️' };
+
+function nodeSize(label, sub) {
+  const cw = { client:8.0, edge:8.2, rp:8.0, svc:7.9, evt:7.9, db:7.5 }[sub] || 7.9;
+  const mw = { client:108, edge:124, rp:110, svc:108, evt:108, db:90  }[sub] || 108;
+  return { w: Math.max(mw, Math.ceil(label.length * cw) + 28), h: sub === 'db' ? 38 : 44 };
+}
+
+function autoLayoutTyped(pd) {
+  const { nodes, clusters } = pd;
+  const INTRA = 18, INTER = 48, ZONE_M = 40, ROW_STEP = 118, ZONE_GAP = 48;
+
+  // Group clusters by zone type
+  const byType = { gateway: [], coordinator: [], swarm: [], database: [] };
+  for (const cl of clusters) {
+    const t = cl.type;
+    if (t && byType[t]) byType[t].push(cl);
+  }
+
+  // Compute natural width of a cluster row (nodes side by side with INTRA gaps)
+  const clusterW = (cl) => {
+    const ids = cl.nodes.filter(id => nodes[id]);
+    if (!ids.length) return 80;
+    return ids.reduce((s, id) => s + nodeSize(nodes[id].label, nodes[id].sub).w, 0)
+           + Math.max(0, ids.length - 1) * INTRA + 2 * ZONE_M;
+  };
+
+  // Place nodes of a cluster into a row at (zoneX, zoneW, cy)
+  const placeCluster = (cl, zoneX, zoneW, cy, result) => {
+    const ids = cl.nodes.filter(id => nodes[id]);
+    if (!ids.length) return;
+    const items = ids.map(id => ({ id, ...nodeSize(nodes[id].label, nodes[id].sub) }));
+    const totalNodeW = items.reduce((s, it) => s + it.w, 0);
+    const naturalGapTotal = Math.max(0, items.length - 1) * INTRA;
+    const natural = totalNodeW + naturalGapTotal;
+    const available = zoneW - 2 * ZONE_M;
+    let x;
+    if (items.length === 1) {
+      x = zoneX + zoneW / 2 - items[0].w / 2;
+    } else if (natural >= available) {
+      x = zoneX + ZONE_M;
+    } else {
+      x = zoneX + (zoneW - natural) / 2;
+    }
+    const gap = items.length > 1 ? Math.max(INTRA, (available - totalNodeW) / (items.length - 1)) : 0;
+    for (let i = 0; i < items.length; i++) {
+      const { id, w, h } = items[i];
+      result[id] = { ...nodes[id], cx: x + w / 2, cy, w, h };
+      x += w + gap;
+    }
+  };
+
+  // --- compute zone widths ---
+  const maxW = (cls) => cls.reduce((m, cl) => Math.max(m, clusterW(cl)), 0);
+  const gwTotalW = byType.gateway.reduce((s, cl) => s + clusterW(cl), 0)
+                   + Math.max(0, byType.gateway.length - 1) * INTER;
+  const coordMaxW = maxW(byType.coordinator);
+  const dbMaxW    = maxW(byType.database);
+  const leftW     = Math.max(220, coordMaxW, dbMaxW);
+  const swarmMaxW = maxW(byType.swarm);
+  const rightW    = Math.max(220, swarmMaxW);
+  const topW      = gwTotalW + 2 * ZONE_M;
+  const canvasW   = Math.max(topW, leftW + ZONE_GAP + rightW + 2 * ZONE_M);
+
+  const result = {};
+
+  // --- GATEWAY row(s): full-width top ---
+  {
+    let y = 72;
+    for (const cl of byType.gateway) {
+      // Place gateway clusters evenly across full canvas width
+      const gwCount = byType.gateway.length;
+      const slotW = (canvasW - 2 * ZONE_M) / Math.max(1, gwCount);
+      const idx = byType.gateway.indexOf(cl);
+      placeCluster(cl, ZONE_M + idx * slotW, slotW, y, result);
+    }
+    // stack multiple gateway rows if needed (currently all at same y, different slots)
+  }
+
+  // --- COORDINATOR (left) + SWARM (right) ---
+  const coordSwarmStartY = 72 + ROW_STEP;
+  {
+    const leftX = ZONE_M;
+    let y = coordSwarmStartY;
+    for (const cl of byType.coordinator) {
+      placeCluster(cl, leftX, leftW, y, result);
+      y += ROW_STEP;
+    }
+  }
+  {
+    const rightX = ZONE_M + leftW + ZONE_GAP;
+    let y = coordSwarmStartY;
+    for (const cl of byType.swarm) {
+      placeCluster(cl, rightX, rightW, y, result);
+      y += ROW_STEP;
+    }
+  }
+
+  // --- DATABASE: below coordinator on the left ---
+  {
+    const coordRows = byType.coordinator.length;
+    const dbStartY = coordSwarmStartY + Math.max(1, coordRows) * ROW_STEP + 20;
+    let y = dbStartY;
+    const leftX = ZONE_M;
+    for (const cl of byType.database) {
+      placeCluster(cl, leftX, leftW, y, result);
+      y += ROW_STEP;
+    }
+  }
+
+  // Place any nodes not yet assigned to a typed cluster (untyped clusters or cluster-less nodes)
+  const placed = new Set(Object.keys(result));
+  const unplacedIds = Object.keys(nodes).filter(id => !placed.has(id));
+  if (unplacedIds.length) {
+    const maxY = Object.values(result).length
+      ? Object.values(result).reduce((m, n) => Math.max(m, n.cy), 0)
+      : 72 - ROW_STEP;
+    const fallbackY = maxY + ROW_STEP;
+    const items = unplacedIds.map(id => ({ id, ...nodeSize(nodes[id].label, nodes[id].sub) }));
+    let x = ZONE_M;
+    for (const { id, w, h } of items) {
+      result[id] = { ...nodes[id], cx: x + w / 2, cy: fallbackY, w, h };
+      x += w + INTER;
+    }
+  }
+
+  // apply manual pos: overrides
+  for (const [id, n] of Object.entries(nodes)) {
+    if (n.posX != null && result[id]) { result[id].cx = n.posX; result[id].cy = n.posY; }
+  }
+  return { layout: result, canvasW };
+}
+
+function autoLayout(pd) {
+  if (pd.clusters.some(cl => cl.type)) {
+    const r = autoLayoutTyped(pd);
+    if (r) return r.layout;
+  }
+  const { nodes, clusters } = pd;
+  const clusterOf = {};
+  clusters.forEach((cl, ci) => cl.nodes.forEach(nid => { clusterOf[nid] = ci; }));
+
+  const layers = { '-1': [], 0: [], 1: [], 2: [] };
+  for (const [id, n] of Object.entries(nodes)) {
+    const l = TYPE_LAYER[n.sub] ?? 1;
+    layers[l].push(id);
+  }
+  Object.values(layers).forEach(l => l.sort((a, b) => (clusterOf[a] ?? 99) - (clusterOf[b] ?? 99)));
+
+  const INTRA_GAP = 18, INTER_GAP = 56, MARGIN = 52, result = {};
+
+  // Split middle layer into two sub-rows if 2+ distinct clusters
+  const midIds = layers[1];
+  const midClusters = [...new Set(midIds.map(id => clusterOf[id]).filter(c => c !== undefined))].sort((a, b) => a - b);
+  const splitMid = midClusters.length >= 2;
+
+  // Build ordered list of rows with target Y
+  const allRows = [];
+  allRows.push({ ids: layers[-1], y: -50 });
+  allRows.push({ ids: layers[0], y: 72 });
+  if (splitMid) {
+    let cntA = 0, cntB = 0;
+    const clRow = {};
+    for (const ci of midClusters) {
+      const cnt = (clusters[ci]?.nodes || []).filter(n => midIds.includes(n)).length;
+      if (cntA <= cntB) { clRow[ci] = 0; cntA += cnt; }
+      else              { clRow[ci] = 1; cntB += cnt; }
+    }
+    const sub = [[], []];
+    for (const id of midIds) {
+      const ci = clusterOf[id];
+      sub[ci !== undefined ? (clRow[ci] ?? 0) : 0].push(id);
+    }
+    allRows.push({ ids: sub[0], y: 185 });
+    allRows.push({ ids: sub[1], y: 335 });
+    allRows.push({ ids: layers[2], y: 490 });
+  } else {
+    allRows.push({ ids: midIds, y: 220 });
+    allRows.push({ ids: layers[2], y: 385 });
+  }
+
+  // Natural required width for a row (variable gaps per cluster boundary)
+  const rowNaturalW = (ids) => {
+    if (ids.length <= 1) return 0;
+    const nodeW = ids.reduce((s, id) => s + nodeSize(nodes[id].label, nodes[id].sub).w, 0);
+    let gaps = 0;
+    for (let i = 0; i < ids.length - 1; i++) {
+      const ci = clusterOf[ids[i]], cj = clusterOf[ids[i + 1]];
+      gaps += (ci !== undefined && ci === cj) ? INTRA_GAP : INTER_GAP;
+    }
+    return nodeW + gaps + 2 * MARGIN;
+  };
+
+  // Pass 1: widest row sets canvas width
+  let canvasW = 740;
+  for (const { ids } of allRows) canvasW = Math.max(canvasW, rowNaturalW(ids));
+
+  // Pass 2: lay out each row; distribute extra space only at inter-cluster boundaries
+  for (const { ids, y } of allRows) {
+    if (!ids.length) continue;
+    const items = ids.map(id => ({ id, ...nodeSize(nodes[id].label, nodes[id].sub) }));
+    if (ids.length === 1) {
+      const { id, w, h } = items[0];
+      result[id] = { ...nodes[id], cx: canvasW / 2, cy: y, w, h };
+      continue;
+    }
+    // Count inter-cluster gaps to distribute leftover space
+    let nInter = 0;
+    for (let i = 0; i < ids.length - 1; i++) {
+      const ci = clusterOf[ids[i]], cj = clusterOf[ids[i + 1]];
+      if (ci === undefined || ci !== cj) nInter++;
+    }
+    const extra = Math.max(0, canvasW - rowNaturalW(ids));
+    const bonusPerGap = nInter > 0 ? extra / nInter : extra / Math.max(1, ids.length - 1);
+    let x = MARGIN;
+    for (let i = 0; i < items.length; i++) {
+      const { id, w, h } = items[i];
+      result[id] = { ...nodes[id], cx: x + w / 2, cy: y, w, h };
+      if (i < items.length - 1) {
+        const ci = clusterOf[ids[i]], cj = clusterOf[ids[i + 1]];
+        const sameCluster = ci !== undefined && ci === cj;
+        x += w + (sameCluster ? INTRA_GAP : INTER_GAP + bonusPerGap);
+      }
+    }
+  }
+
+  // apply manual pos: overrides
+  for (const [id, n] of Object.entries(pd.nodes)) {
+    if (n.posX != null && result[id]) { result[id].cx = n.posX; result[id].cy = n.posY; }
+  }
+  return result;
+}
+
+/* ════════════════════════════════════════════
+   SVG RENDERER
+════════════════════════════════════════════ */
+const NS = 'http://www.w3.org/2000/svg';
+const mk = (tag, attrs = {}) => {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+};
+
+function edgePt(sId, tId, ln) {
+  const s = ln[sId], t = ln[tId];
+  if (!s || !t) return { x: 0, y: 0 };
+  const dx = t.cx - s.cx, dy = t.cy - s.cy;
+  const hw = s.w / 2, hh = s.h / 2;
+  let x = s.cx, y = s.cy;
+  if (Math.abs(dx) * hh > Math.abs(dy) * hw) {
+    x = s.cx + Math.sign(dx) * hw;
+    y = s.cy + dy * hw / (Math.abs(dx) || 1);
+  } else {
+    y = s.cy + Math.sign(dy) * hh;
+    x = s.cx + dx * hh / (Math.abs(dy) || 1);
+  }
+  return { x, y };
+}
+
+function computeEdgePath(sId, tId, ln) {
+  const p1 = edgePt(sId, tId, ln);
+  const p2 = edgePt(tId, sId, ln);
+  const ns = ln[sId], nt = ln[tId];
+  let cp1, cp2;
+  if (Math.abs(ns.cy - nt.cy) < 30) {
+    // Same layer — arc above the row
+    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const bend = Math.max(44, dist * 0.38);
+    cp1 = { x: p1.x, y: p1.y - bend };
+    cp2 = { x: p2.x, y: p2.y - bend };
+  } else {
+    // Cross-layer — S-curve, control points at midpoint Y
+    const midY = (p1.y + p2.y) / 2;
+    cp1 = { x: p1.x, y: midY };
+    cp2 = { x: p2.x, y: midY };
+  }
+  const f = v => Math.round(v * 10) / 10;
+  return {
+    p1, cp1, cp2, p2,
+    d: `M${f(p1.x)},${f(p1.y)} C${f(cp1.x)},${f(cp1.y)} ${f(cp2.x)},${f(cp2.y)} ${f(p2.x)},${f(p2.y)}`
+  };
+}
+
+function buildSVG(pd, ln) {
+  const svg = document.getElementById('previewSvg');
+  svg.innerHTML = '';
+  // Dynamic viewBox based on actual node positions
+  const maxX = Object.values(ln).reduce((m, n) => Math.max(m, n.cx + n.w / 2), 0);
+  const maxY = Object.values(ln).reduce((m, n) => Math.max(m, n.cy + n.h / 2), 0);
+  const minY = Object.values(ln).reduce((m, n) => Math.min(m, n.cy - n.h / 2), 0);
+  const vbY = Math.min(0, minY - 24);
+  const vbW = Math.max(740, maxX + 52);
+  const vbH = Math.max(440, maxY - vbY + 55);
+  svg.setAttribute('viewBox', `0 ${vbY} ${vbW} ${vbH}`);
+
+  // defs
+  const defs = mk('defs');
+  defs.innerHTML = '<marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon id="arrPoly" points="0 0, 7 3.5, 0 7" fill="#aaa"/></marker>';
+  svg.appendChild(defs);
+
+  // clusters
+  const gc = mk('g');
+  for (let ci = 0; ci < pd.clusters.length; ci++) {
+    const cl = pd.clusters[ci];
+    const pts = cl.nodes.map(n => ln[n]).filter(Boolean);
+    if (!pts.length) continue;
+    const mx = Math.min(...pts.map(p => p.cx - p.w/2)) - 14;
+    const xx = Math.max(...pts.map(p => p.cx + p.w/2)) + 14;
+    const my = Math.min(...pts.map(p => p.cy - p.h/2)) - 26;
+    const xy = Math.max(...pts.map(p => p.cy + p.h/2)) + 13;
+
+    const cg = mk('g', { class: 'cluster-g', 'data-ci': ci });
+    const r = mk('rect', { x:mx, y:my, width:xx-mx, height:xy-my, rx:11,
+      fill: cl.color+'0d', stroke: cl.color+'50', 'stroke-width':'1', 'stroke-dasharray':'5,4' });
+    const t = mk('text', { x:mx+8, y:my-7, fill:cl.color+'ee', 'font-size':'13',
+      'font-weight':'600', 'font-family':'Inter,system-ui,sans-serif' });
+    t.textContent = cl.label;
+    cg.appendChild(r);
+    cg.appendChild(t);
+
+    if (cl.dns) {
+      const cx = (mx + xx) / 2;
+      const dnsG = mk('g', { class: 'cluster-dns', id: 'cdns-' + ci });
+      const pw = Math.ceil(cl.dns.length * 6.5) + 22;
+      const dnsRect = mk('rect', { x: cx - pw/2, y: xy + 5, width: pw, height: 16, rx: 4,
+        fill: cl.color+'1a', stroke: cl.color+'99', 'stroke-width': '0.8' });
+      const dnsText = mk('text', { x: cx, y: xy + 16, fill: cl.color+'dd',
+        'font-size': '11', 'font-weight': '500', 'font-family': 'var(--mono)',
+        'text-anchor': 'middle' });
+      dnsText.textContent = cl.dns;
+      dnsG.appendChild(dnsRect);
+      dnsG.appendChild(dnsText);
+      cg.appendChild(dnsG);
+      r.addEventListener('mouseenter', () => dnsG.classList.add('cluster-dns-hover'));
+      r.addEventListener('mouseleave', () => dnsG.classList.remove('cluster-dns-hover'));
+    }
+
+    gc.appendChild(cg);
+  }
+  svg.appendChild(gc);
+
+  // edges
+  const ge = mk('g');
+  for (const [a, b] of pd.edges) {
+    if (!ln[a] || !ln[b]) continue;
+    const ep = computeEdgePath(a, b, ln);
+    ge.appendChild(mk('path', { d: ep.d, fill:'none',
+      stroke:'#252836', 'stroke-width':'1', 'stroke-dasharray':'4,4' }));
+  }
+  svg.appendChild(ge);
+
+  // highlight layer
+  svg.appendChild(mk('g', { id:'hl' }));
+
+  // nodes
+  const gn = mk('g');
+  for (const [id, n] of Object.entries(ln)) {
+    const st = TYPE_STYLE[n.sub] || TYPE_STYLE.svc;
+    const rx = n.sub === 'db' ? 14 : 7;
+    const ng = mk('g', { id:'nd-'+id });
+    ng.appendChild(mk('rect', { x:n.cx-n.w/2, y:n.cy-n.h/2, width:n.w, height:n.h, rx,
+      fill:st.fill, stroke:st.stroke, 'stroke-width':'1.2', id:'r-'+id }));
+    const emoji = n.emoji || TYPE_EMOJI[n.sub] || '';
+    const lbl = mk('text', { x:n.cx, y:n.cy+1, 'text-anchor':'middle',
+      fill:'#c6cbe0', 'font-size':'13', 'font-weight':'500',
+      'font-family':'Inter,system-ui,sans-serif', 'dominant-baseline':'middle' });
+    lbl.textContent = (emoji ? emoji + ' ' : '') + n.label;
+    ng.appendChild(lbl);
+    ng.style.cursor = 'grab';
+    ng.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.shiftKey) {
+        if (selectedNodes.has(id)) selectedNodes.delete(id);
+        else selectedNodes.add(id);
+        updateNodeSelection();
+        return;
+      }
+      if (!selectedNodes.has(id)) {
+        selectedNodes.clear();
+        selectedNodes.add(id);
+        updateNodeSelection();
+      }
+      _startNodeDrag(e);
+    });
+    gn.appendChild(ng);
+  }
+  svg.appendChild(gn);
+
+  svg.appendChild(mk('g', { id:'pkts' }));
+  svg.appendChild(mk('g', { id:'sel-band' }));
+  if (window._zoomReset) window._zoomReset();
+  updateNodeSelection();
+}
+
+/* ════════════════════════════════════════════
+   FLOW STATE
+════════════════════════════════════════════ */
+let layoutNodes = {}, parsedData = null;
+let activeFlow = null, curStep = -1;
+let playing = false, playTimer = null, rafs = [];
+let stepMs = 1100;
+
+function clearHL() {
+  rafs.forEach(r => cancelAnimationFrame(r)); rafs = [];
+  const hl = document.getElementById('hl');
+  const pkts = document.getElementById('pkts');
+  if (hl) hl.innerHTML = '';
+  if (pkts) pkts.innerHTML = '';
+  for (const id of Object.keys(layoutNodes)) {
+    const r = document.getElementById('r-'+id);
+    if (!r) continue;
+    const st = TYPE_STYLE[layoutNodes[id].sub] || TYPE_STYLE.svc;
+    r.setAttribute('stroke', st.stroke);
+    r.setAttribute('stroke-width', '1.2');
+  }
+  document.querySelectorAll('.cluster-dns-active').forEach(el => el.classList.remove('cluster-dns-active'));
+}
+
+function activateDNS(nodeId) {
+  if (!parsedData) return;
+  parsedData.clusters.forEach((cl, ci) => {
+    if (cl.dns && cl.nodes.includes(nodeId)) {
+      const el = document.getElementById('cdns-' + ci);
+      if (el) el.classList.add('cluster-dns-active');
+    }
+  });
+}
+
+function hlStep(idx, isActive) {
+  if (!activeFlow?.steps[idx]) return;
+  const step = activeFlow.steps[idx];
+  const targets = Array.isArray(step.t) ? step.t : [step.t];
+  const col = activeFlow.color;
+  const hl = document.getElementById('hl');
+  if (!hl || !layoutNodes[step.f]) return;
+  for (const t of targets) {
+    if (!layoutNodes[t]) continue;
+    const ep = computeEdgePath(step.f, t, layoutNodes);
+    hl.appendChild(mk('path', { d: ep.d, fill: 'none',
+      stroke: col + (isActive ? 'ff' : '44'),
+      'stroke-width': isActive ? '2' : '1.3',
+      'marker-end': 'url(#arr)' }));
+    if (isActive) animPkt(ep, col);
+  }
+  if (isActive) {
+    document.getElementById('arrPoly')?.setAttribute('fill', col);
+    for (const nid of [step.f, ...targets]) {
+      const r = document.getElementById('r-'+nid);
+      if (r) { r.setAttribute('stroke', col); r.setAttribute('stroke-width', '2.2'); }
+    }
+  }
+}
+
+function animPkt(ep, col) {
+  const { p1, cp1, cp2, p2 } = ep;
+  const bezier = t => {
+    const mt = 1 - t;
+    return {
+      x: mt*mt*mt*p1.x + 3*mt*mt*t*cp1.x + 3*mt*t*t*cp2.x + t*t*t*p2.x,
+      y: mt*mt*mt*p1.y + 3*mt*mt*t*cp1.y + 3*mt*t*t*cp2.y + t*t*t*p2.y
+    };
+  };
+  const pkts = document.getElementById('pkts');
+  if (!pkts) return;
+  const c = mk('circle', { r:'5', fill:col, opacity:'.9' });
+  pkts.appendChild(c);
+  const dur = stepMs * 0.72, t0 = performance.now();
+  const tick = now => {
+    const t = Math.min((now - t0) / dur, 1);
+    const e = t < .5 ? 2*t*t : -1+(4-2*t)*t;
+    const pos = bezier(e);
+    c.setAttribute('cx', pos.x);
+    c.setAttribute('cy', pos.y);
+    if (t < 1) {
+      const r = requestAnimationFrame(tick);
+      rafs.push(r);
+    } else {
+      c.remove();
+    }
+  };
+  const r = requestAnimationFrame(tick);
+  rafs.push(r);
+}
+
+function goToStep(i) {
+  if (!activeFlow) return;
+  curStep = Math.max(-1, Math.min(activeFlow.steps.length-1, i));
+  clearHL();
+  for (let j = 0; j <= curStep; j++) hlStep(j, j === curStep);
+  if (curStep >= 0) {
+    const t = activeFlow.steps[curStep].t;
+    (Array.isArray(t) ? t : [t]).forEach(activateDNS);
+  }
+  renderTL(); renderSD(); renderIP(); renderCtrl();
+}
+
+/* ════════════════════════════════════════════
+   UI: FLOW BAR
+════════════════════════════════════════════ */
+function renderFlowBar() {
+  const fb = document.getElementById('flowBar');
+  fb.innerHTML = '';
+  if (!parsedData?.flows.length) {
+    fb.innerHTML = '<span class="tl-empty" style="text-align:left;font-size:12.5px;width:auto">render the DSL to see flows</span>';
+    return;
+  }
+  for (const fl of parsedData.flows) {
+    const btn = document.createElement('button');
+    btn.className = 'fbt' + (activeFlow?.id === fl.id ? ' active' : '');
+    btn.style.setProperty('--fc', fl.color);
+    btn.innerHTML = `<span class="fdot" style="background:${fl.color}"></span>${fl.label}`;
+    btn.onclick = () => { stopPlay(); activeFlow = fl; curStep = -1; renderFlowBar(); clearHL(); renderTL(); renderSD(); renderIP(); renderCtrl(); };
+    fb.appendChild(btn);
+  }
+}
+
+/* ════════════════════════════════════════════
+   UI: TIMELINE
+════════════════════════════════════════════ */
+function renderTL() {
+  const tl = document.getElementById('tl');
+  if (!activeFlow) { tl.innerHTML = '<span class="tl-empty">← select a flow</span>'; return; }
+  tl.innerHTML = '';
+  activeFlow.steps.forEach((step, i) => {
+    if (i > 0) {
+      const a = document.createElement('span');
+      a.className = 'tl-arr' + (i <= curStep ? ' done' : '');
+      a.textContent = '→';
+      tl.appendChild(a);
+    }
+    const nd = document.createElement('div');
+    nd.className = 'tl-nd' + (i < curStep ? ' done' : i === curStep ? ' cur' : '');
+    const sv = document.createElement('div'); sv.className = 'tl-svc';
+    const tlTo = Array.isArray(step.t)
+      ? '⑂ ' + step.t.map(id => layoutNodes[id]?.label || id).join(', ')
+      : (layoutNodes[step.t]?.label || step.t);
+    sv.textContent = (layoutNodes[step.f]?.label || step.f) + ' → ' + tlTo;
+    const ap = document.createElement('div'); ap.className = 'tl-api';
+    ap.title = step.api; ap.textContent = step.api;
+    nd.appendChild(sv); nd.appendChild(ap);
+    nd.onclick = () => { stopPlay(); goToStep(i); };
+    tl.appendChild(nd);
+    if (i === curStep) setTimeout(() => nd.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}), 50);
+  });
+}
+
+/* ════════════════════════════════════════════
+   UI: STEP DOTS + INFO PANEL + CTRL BAR
+════════════════════════════════════════════ */
+function renderSD() {
+  const sd = document.getElementById('stepDots');
+  sd.innerHTML = '';
+  if (!activeFlow) return;
+  activeFlow.steps.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'sdot' + (i < curStep ? ' done' : i === curStep ? ' cur' : '');
+    d.style.setProperty('--sc', activeFlow.color);
+    sd.appendChild(d);
+  });
+}
+
+function renderIP() {
+  const panel = document.getElementById('infoPanel');
+  if (!activeFlow || curStep < 0) { panel.classList.remove('show'); return; }
+  const s = activeFlow.steps[curStep];
+  document.getElementById('iTag').textContent = `step ${curStep+1} / ${activeFlow.steps.length}`;
+  document.getElementById('iCall').textContent = s.api;
+  document.getElementById('iCall').style.color = activeFlow.color;
+  const from = layoutNodes[s.f]?.label || s.f;
+  const toLabel = Array.isArray(s.t)
+    ? s.t.map(id => layoutNodes[id]?.label || id).join(', ')
+    : (layoutNodes[s.t]?.label || s.t);
+  document.getElementById('iRoute').textContent = `${from} → ${toLabel}${s.note ? '  ·  '+s.note : ''}`;
+  panel.classList.add('show');
+}
+
+function renderCtrl() {
+  const has = !!activeFlow;
+  const end = activeFlow && curStep >= activeFlow.steps.length-1;
+  document.getElementById('btnPlay').disabled  = !has;
+  document.getElementById('btnPrev').disabled  = !has || curStep <= -1;
+  document.getElementById('btnNext').disabled  = !has || end;
+  document.getElementById('btnReset').disabled = !has || curStep === -1;
+  document.getElementById('ctrlStatus').textContent = has
+    ? (curStep < 0 ? `0 / ${activeFlow.steps.length}` : `${curStep+1} / ${activeFlow.steps.length}`)
+    : '';
+}
+
+/* ════════════════════════════════════════════
+   PLAY
+════════════════════════════════════════════ */
+function startPlay() {
+  if (!activeFlow) return;
+  playing = true;
+  document.getElementById('btnPlay').textContent = '⏸ Pause';
+  if (curStep >= activeFlow.steps.length-1) goToStep(-1);
+  const next = () => {
+    if (!playing) return;
+    if (curStep >= activeFlow.steps.length-1) { stopPlay(); return; }
+    goToStep(curStep+1);
+    playTimer = setTimeout(next, stepMs);
+  };
+  playTimer = setTimeout(next, 280);
+}
+
+function stopPlay() {
+  playing = false;
+  if (playTimer) { clearTimeout(playTimer); playTimer = null; }
+  document.getElementById('btnPlay').textContent = '▶ Play';
+}
+
+/* ════════════════════════════════════════════
+   RENDER DSL
+════════════════════════════════════════════ */
+/* ════════════════════════════════════════════
+   DSL EDITOR — syntax highlight + autocomplete
+════════════════════════════════════════════ */
+function escH(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function highlightLine(line,knownIds=null){
+  const H={kw:'#c792ea',id:'#e2e4ee',str:'#c3e88d',arr:'#89ddff',tp:'#EF9F27',lst:'#f78c6c',dim:'#7a8a6a',cmt:'#4a5170',bad:'#E24B4A'};
+  if(!line.trim())return '';
+  if(/^\s*#/.test(line))return `<span style="color:${H.cmt}">${escH(line)}</span>`;
+  let out='',pos=0;const L=line.length;
+  const pk=re=>{const m=line.slice(pos).match(re);return(m&&m.index===0)?m:null;};
+  const em=(col,s)=>{out+=col?`<span style="color:${col}">${escH(s)}</span>`:escH(s);pos+=s.length;};
+  const idCol=id=>(knownIds&&!knownIds.has(id))?H.bad:H.id;
+  const lstCol=id=>(knownIds&&!knownIds.has(id))?H.bad:H.lst;
+  // emit a node id or [id1,id2,...] list with per-id color validation
+  const emIds=raw=>{
+    if(!raw.startsWith('[')){em(idCol(raw),raw);return;}
+    out+=escH('[');pos++;
+    const parts=raw.slice(1,-1).split(',');
+    for(let pi=0;pi<parts.length;pi++){
+      const p=parts[pi];const lead=p.match(/^(\s*)/)[1];const trail=p.match(/(\s*)$/)[1];const id=p.trim();
+      if(lead){out+=escH(lead);pos+=lead.length;}
+      out+=`<span style="color:${lstCol(id)}">${escH(id)}</span>`;pos+=id.length;
+      if(trail){out+=escH(trail);pos+=trail.length;}
+      if(pi<parts.length-1){out+=escH(',');pos++;}
+    }
+    out+=escH(']');pos++;
+  };
+  // indented = flow step
+  let m=pk(/^\s+/);
+  if(m){
+    em(null,m[0]);
+    if(m=pk(/^(\w+)(\s*->\s*)(\[[\w,\s]+\]|\w+)/)){
+      em(idCol(m[1]),m[1]);em(H.arr,m[2]);emIds(m[3]);
+    }
+    while(pos<L){
+      if(m=pk(/^(\s*)note:("[^"]*")/)){if(m[1])em(null,m[1]);em(H.arr,'note:');em(H.dim,m[2]);continue;}
+      if(m=pk(/^(\s*)("[^"]*")/)){if(m[1])em(null,m[1]);em(H.str,m[2]);continue;}
+      if(m=pk(/^\s+/)){em(null,m[0]);continue;}
+      out+=escH(line[pos]);pos++;
+    }
+    return out;
+  }
+  // keyword line
+  if(m=pk(/^(node|cluster|flow)\b/)){
+    const kw=m[0];em(H.kw,kw);
+    if(kw==='node'||kw==='flow'){if(m=pk(/^\s+/))em(null,m[0]);if(m=pk(/^\w+/))em(H.id,m[0]);}
+  }
+  while(pos<L){
+    if(m=pk(/^\s+/)){em(null,m[0]);continue;}
+    if(m=pk(/^(type:|color:|emoji:|dns:|pos:|note:)/)){
+      const key=m[0];em(H.arr,key);
+      if(key==='type:'){if(m=pk(/^(edge|svc|evt|db|client|rp|gw)\b/)){em(H.tp,m[0]);continue;}}
+      else if(key==='color:'){if(m=pk(/^#[0-9a-fA-F]{3,8}/)){out+=`<span style="color:${m[0]}">${escH(m[0])}</span>`;pos+=m[0].length;continue;}}
+      else{if(m=pk(/^"[^"]*"/)){em(H.dim,m[0]);continue;}if(m=pk(/^\S+/)){em(H.dim,m[0]);continue;}}
+      continue;
+    }
+    if(m=pk(/^\[[\w,\s]+\]/)){emIds(m[0]);continue;}
+    if(m=pk(/^"[^"]*"/)){em(H.str,m[0]);continue;}
+    out+=escH(line[pos]);pos++;
+  }
+  return out;
+}
+
+function highlightDSL(text,knownIds=null){return text.split('\n').map(l=>highlightLine(l,knownIds)).join('\n')+'\n';}
+
+function updateHighlight(){
+  const ta=document.getElementById('dslEd'),hl=document.getElementById('dslHl');
+  const knownIds=new Set([...ta.value.matchAll(/^node\s+(\w+)/gm)].map(m=>m[1]));
+  hl.innerHTML=highlightDSL(ta.value,knownIds);
+  hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;
+}
+
+document.getElementById('dslEd').addEventListener('scroll',()=>{
+  const ta=document.getElementById('dslEd'),hl=document.getElementById('dslHl');
+  hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft;
+});
+
+// ── Autocomplete ─────────────────────────────────
+
+function _acNodeIds(){return[...document.getElementById('dslEd').value.matchAll(/^node\s+(\w+)/gm)].map(m=>m[1]);}
+
+function _acCtx(ta){
+  const val=ta.value,cur=ta.selectionStart;
+  const ls=val.lastIndexOf('\n',cur-1)+1;
+  const line=val.slice(ls,cur);
+  const word=(line.match(/(\w*)$/)||['',''])[1];
+  // after -> in a flow step
+  if(/^\s+.*->\s*\w*$/.test(line)){
+    const ids=_acNodeIds().filter(id=>id.startsWith(word));
+    return ids.length?{items:ids.map(id=>({text:id})),word}:null;
+  }
+  // from node at start of indented line
+  if(/^\s+\w+$/.test(line)){
+    const ids=_acNodeIds().filter(id=>id.startsWith(word));
+    return ids.length?{items:ids.map(id=>({text:id})),word}:null;
+  }
+  // inside cluster [...] list
+  if(/\[[\w,\s]*$/.test(line)){
+    const partial=(line.match(/(?:\[|,)\s*(\w*)$/)||['',''])[1];
+    const ids=_acNodeIds().filter(id=>id.startsWith(partial));
+    return ids.length?{items:ids.map(id=>({text:id})),word:partial}:null;
+  }
+  return null;
+}
+
+function _acCaretPx(ta){
+  const before=ta.value.slice(0,ta.selectionStart);
+  const lines=before.split('\n');const lh=13*1.7;const padT=11;const padL=15;
+  const y=padT+(lines.length)*lh-ta.scrollTop;
+  const x=padL+lines[lines.length-1].length*7.8;
+  return{x,y};
+}
+
+let _acItems=[],_acSel=0;
+
+function _acShow(ctx,ta){
+  const drop=document.getElementById('acDrop');
+  if(!ctx||!ctx.items.length){_acHide();return;}
+  _acItems=ctx.items;_acSel=0;
+  const{x,y}=_acCaretPx(ta);
+  const wrapH=ta.parentElement.offsetHeight;
+  const dropH=Math.min(ctx.items.length*30,200);
+  const top=y+dropH>wrapH?y-dropH-13*1.7:y;
+  drop.style.left=Math.max(4,Math.min(x,ta.offsetWidth-160))+'px';
+  drop.style.top=Math.max(4,top)+'px';
+  drop.style.display='block';
+  drop.innerHTML='';
+  ctx.items.forEach((item,i)=>{
+    const div=document.createElement('div');
+    div.className='ac-item'+(i===0?' sel':'');
+    div.textContent=item.text;
+    div.addEventListener('mousedown',e=>{e.preventDefault();_acApply(item,ctx.word,ta);});
+    drop.appendChild(div);
+  });
+}
+
+function _acHide(){document.getElementById('acDrop').style.display='none';_acSel=-1;}
+
+function _acApply(item,word,ta){
+  const val=ta.value,cur=ta.selectionStart;
+  const start=cur-word.length;
+  ta.value=val.slice(0,start)+item.text+val.slice(cur);
+  ta.selectionStart=ta.selectionEnd=start+item.text.length;
+  ta.dispatchEvent(new Event('input'));
+  _acHide();
+}
+
+function _acNavSel(dir){
+  const items=document.getElementById('acDrop').querySelectorAll('.ac-item');
+  if(!items.length)return;
+  _acSel=Math.max(0,Math.min(_acSel+dir,items.length-1));
+  items.forEach((el,i)=>el.classList.toggle('sel',i===_acSel));
+  items[_acSel]?.scrollIntoView({block:'nearest'});
+}
+
+document.getElementById('dslEd').addEventListener('keydown',e=>{
+  const ta=e.target;
+  const acOpen=document.getElementById('acDrop').style.display!=='none';
+  if(acOpen){
+    if(e.key==='ArrowDown'){e.preventDefault();_acNavSel(1);return;}
+    if(e.key==='ArrowUp'){e.preventDefault();_acNavSel(-1);return;}
+    if((e.key==='Tab'||e.key==='Enter')&&_acSel>=0&&_acItems[_acSel]){
+      e.preventDefault();const ctx=_acCtx(ta);_acApply(_acItems[_acSel],ctx?.word||'',ta);return;
+    }
+    if(e.key==='Escape'){_acHide();return;}
+  }
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const s=ta.selectionStart,en=ta.selectionEnd;
+    ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(en);
+    ta.selectionStart=ta.selectionEnd=s+2;
+    ta.dispatchEvent(new Event('input'));
+  }
+});
+
+document.getElementById('dslEd').addEventListener('input',e=>{
+  updateHighlight();
+  _acShow(_acCtx(e.target),e.target);
+});
+document.getElementById('dslEd').addEventListener('blur',()=>setTimeout(_acHide,150));
+document.getElementById('dslEd').addEventListener('click',()=>_acHide());
+
+/* ─────────────────────────────────────────────── */
+let renderTimer;
+function renderDSL() {
+  const text = document.getElementById('dslEd').value;
+  parsedData = parseDSL(text);
+  const errEl = document.getElementById('dslErr');
+  if (!parsedData.errors.length) {
+    errEl.textContent = ''; errEl.title = '';
+  } else {
+    const first = parsedData.errors[0];
+    errEl.textContent = parsedData.errors.length > 1 ? `${first}  +${parsedData.errors.length-1} more` : first;
+    errEl.title = parsedData.errors.join('\n');
+  }
+  layoutNodes = autoLayout(parsedData);
+  stopPlay();
+  const prevFlowId = activeFlow?.id;
+  activeFlow = parsedData.flows.find(f => f.id === prevFlowId) || parsedData.flows[0] || null;
+  curStep = -1;
+  buildSVG(parsedData, layoutNodes);
+  renderFlowBar(); renderTL(); renderSD(); renderIP(); renderCtrl();
+}
+
+document.getElementById('dslEd').addEventListener('input', () => {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => {
+    localStorage.setItem('archiflow_dsl', document.getElementById('dslEd').value);
+    autoSaveDSL();
+    renderDSL();
+  }, 900);
+  if (!_suppressMimirNote) {
+    clearTimeout(_mimirNoteTimer);
+    _mimirNoteTimer = setTimeout(() => addSysNote('↺ DSL aggiornato · Mimir ha il contesto corrente'), 1500);
+  }
+});
+
+/* ════════════════════════════════════════════
+   MIMIR CHAT (OpenAI-compatible)
+════════════════════════════════════════════ */
+const MIMIR_BASE  = 'https://mimir.cubbit.dev/v1';
+const MIMIR_MODEL = 'vllm/mimir';
+
+function buildSys() {
+  const dsl = document.getElementById('dslEd').value.trim();
+  const ctx = dsl
+    ? '\n\nCurrent DSL in the editor:\n```archflow\n' + dsl + '\n```\nWhen the user asks to modify or extend the architecture, base your response on this DSL.'
+    : '';
+  return SYS + ctx;
+}
+
+const SYS = `You are ArchFlow Assistant, an expert at translating software architectures into ArchFlow DSL.
+
+ArchFlow DSL syntax:
+\`\`\`
+node <id> "<label>" type:<edge|svc|evt|db>
+  client = 👤 browser, mobile, user (above gateway)
+  edge = 🌐 gateway, load balancer  (top layer)
+  rp   = 🔁 reverse proxy, nginx, haproxy (top layer)
+  svc  = ⚙️ microservice, REST API  (middle layer)
+  evt  = 📨 kafka, queue, event bus (middle layer)
+  db   = 🗄️ database, cache         (bottom layer)
+  Add emoji: after type: to override the default emoji (e.g. emoji:🚀)
+
+cluster "<label>" [id1, id2, ...] color:<#hex>
+cluster "<label>" [id1, id2, ...] color:<#hex> type:<zone> dns:"hostname"
+  zone types: gateway (top), coordinator (left), swarm (right), database (below coordinator)
+  dns: optional cluster entry DNS, shown on hover or on active flow step entering that cluster.
+  When type is used on any cluster, ALL clusters should have a type for correct zone layout.
+
+flow <id> "<label>" color:<#hex>
+  <from> -> <to> "HTTP method + path or event name" [note:"context"]
+  ← steps must be indented with 2+ spaces
+\`\`\`
+
+Critical rules:
+- Node IDs: alphanumeric only, no spaces (e.g.: apiGw, ordSvc, usersDb)
+- ALWAYS define nodes before using them in clusters or flows
+- Each flow must have at least 2 steps, steps MUST be indented
+- Cluster colors: #BA7517 #185FA5 #0F6E56 #534AB7 #993556 #639922
+- Flow colors: #EF9F27 #5DCAA5 #AFA9EC #F09595 #97C459 #5BC8F5
+- Specific API names: "POST /orders", "GET /users/:id", "SELECT user", "order.created event"
+
+PRESERVATION RULE (mandatory, no exceptions):
+When the user provides an existing DSL, you MUST preserve every node, cluster, flow, step, pos:, emoji:, dns:, color, and label exactly as written. Only ADD or MODIFY what the user explicitly asks for. NEVER remove, rename, reorder, or simplify anything that was already there. If you are unsure whether something should change, leave it unchanged. Violating this rule is a critical error.
+
+Process: identify nodes → create logical clusters → define main flows as API sequences.
+
+ALWAYS respond with ONLY a \`\`\`archflow ... \`\`\` block.
+For non-architectural questions respond in plain text without a code block.`;
+
+let history = [];
+let chatLoading = false;
+let _suppressMimirNote = false;
+let _mimirNoteTimer = null;
+
+function addSysNote(text) {
+  const msgs = document.getElementById('msgs');
+  const div = document.createElement('div');
+  div.className = 'msg sys';
+  const bd = document.createElement('div'); bd.className = 'msg-body';
+  bd.textContent = text;
+  div.appendChild(bd);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+/* ── API key management ── */
+function getKey() { return localStorage.getItem('mimir_api_key') || ''; }
+
+function renderKeyBar() {
+  const bar = document.getElementById('keyBar');
+  const key = getKey();
+  if (key) {
+    bar.innerHTML = `<span class="key-ok">🔑 Mimir connected</span><button class="btn" id="keyClear" style="flex-shrink:0;padding:3px 9px;font-size:12.5px">Change</button>`;
+    document.getElementById('keyClear').onclick = () => {
+      localStorage.removeItem('mimir_api_key');
+      renderKeyBar();
+    };
+  } else {
+    bar.innerHTML = `<span style="font-size:11.5px;font-family:var(--mono);color:var(--text3);flex-shrink:0">API key</span><input type="password" id="keyInput" placeholder="mimir key..." style="flex:1;background:var(--bg);border:1px solid var(--border2);border-radius:5px;color:var(--text2);font-family:var(--mono);font-size:12.5px;padding:4px 8px;outline:none;min-width:0"><button class="btn" id="keySet" style="flex-shrink:0;padding:3px 9px;font-size:12.5px">Save</button>`;
+    document.getElementById('keySet').onclick = saveKey;
+    document.getElementById('keyInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveKey(); });
+  }
+}
+
+function saveKey() {
+  const val = document.getElementById('keyInput')?.value.trim();
+  if (val) { localStorage.setItem('mimir_api_key', val); renderKeyBar(); }
+}
+
+async function sendChat(text) {
+  const key = getKey();
+  if (!key) { addMsg('assistant', 'Please enter the Mimir API key before sending messages.'); return; }
+  if (chatLoading || !text.trim()) return;
+  chatLoading = true;
+  addMsg('user', text);
+  history.push({ role:'user', content:text });
+  document.getElementById('chatIn').value = '';
+  document.getElementById('chatStatus').textContent = '● thinking...';
+
+  const placeholder = addMsg('assistant', null, true);
+  const ctrl = new AbortController();
+  const timeoutId = setTimeout(() => ctrl.abort(), 30000);
+
+  try {
+    const res = await fetch(`${MIMIR_BASE}/chat/completions`, {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${key}`
+      },
+      body: JSON.stringify({
+        model: MIMIR_MODEL,
+        max_tokens: 8192,
+        messages: [{ role:'system', content:buildSys() }, ...history]
+      })
+    });
+    clearTimeout(timeoutId);
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      if (res.status === 401) throw new Error('Invalid API key. Check your Mimir key and try again.');
+      if (res.status === 429) throw new Error('Rate limited — wait a moment and try again.');
+      if (res.status >= 500) throw new Error(`Mimir server error (${res.status}). Try again shortly.`);
+      throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+    }
+    const data = await res.json();
+    const raw = data.choices?.[0]?.message?.content || '';
+    placeholder.remove();
+    if (!raw) {
+      const reason = data.choices?.[0]?.finish_reason;
+      addMsg('assistant', `Empty response from model (finish_reason: ${reason || 'unknown'}). Please try again.`);
+      chatLoading = false;
+      document.getElementById('chatStatus').textContent = '';
+      return;
+    }
+
+    const cm = raw.match(/```(?:archflow)?\n([\s\S]+?)```/);
+    if (cm) {
+      addMsgDSL('assistant', cm[1].trim());
+      history.push({ role:'assistant', content:raw });
+    } else {
+      addMsg('assistant', raw);
+      history.push({ role:'assistant', content:raw });
+    }
+    localStorage.setItem('archiflow_history', JSON.stringify(history));
+  } catch(e) {
+    clearTimeout(timeoutId);
+    placeholder.remove();
+    if (e.name === 'AbortError') {
+      addMsg('assistant', 'Request timed out (30s). Check your connection and try again.');
+    } else {
+      addMsg('assistant', 'Error: ' + e.message);
+    }
+  } finally {
+    chatLoading = false;
+    document.getElementById('chatStatus').textContent = '';
+  }
+}
+
+function addMsg(role, text, loading=false) {
+  const msgs = document.getElementById('msgs');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const rl = document.createElement('div'); rl.className = 'msg-role'; rl.textContent = role;
+  const bd = document.createElement('div'); bd.className = 'msg-body';
+  if (loading) bd.innerHTML = '<span class="ldot"></span>';
+  else bd.textContent = text;
+  div.appendChild(rl); div.appendChild(bd);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function addMsgDSL(role, dsl) {
+  const msgs = document.getElementById('msgs');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const rl = document.createElement('div'); rl.className = 'msg-role'; rl.textContent = role;
+  const bd = document.createElement('div'); bd.className = 'msg-body';
+  bd.textContent = 'Here is the generated DSL:';
+  const code = document.createElement('pre'); code.className = 'msg-code';
+  code.textContent = dsl;
+  const applyBtn = document.createElement('button');
+  applyBtn.className = 'btn p msg-apply';
+  applyBtn.textContent = '↑ Apply to editor';
+  applyBtn.onclick = () => {
+    _suppressMimirNote = true;
+    document.getElementById('dslEd').value = dsl;
+    updateHighlight();
+    localStorage.setItem('archiflow_dsl', dsl);
+    autoSaveDSL();
+    renderDSL();
+    applyBtn.textContent = '✓ Applied';
+    applyBtn.disabled = true;
+    setTimeout(() => { _suppressMimirNote = false; }, 200);
+  };
+  div.appendChild(rl); div.appendChild(bd); div.appendChild(code); div.appendChild(applyBtn);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+/* ════════════════════════════════════════════
+   EXPORT VIEWER
+════════════════════════════════════════════ */
+function _buildViewerHtml(opts = {}) {
+  const NJ = JSON.stringify(layoutNodes);
+  const CJ = JSON.stringify(parsedData.clusters);
+  const FJ = JSON.stringify(parsedData.flows);
+  const EJ = JSON.stringify(parsedData.edges);
+  const maxX = Object.values(layoutNodes).reduce((m, n) => Math.max(m, n.cx + n.w / 2), 0);
+  const maxY = Object.values(layoutNodes).reduce((m, n) => Math.max(m, n.cy + n.h / 2), 0);
+  const VBW = Math.max(740, maxX + 52);
+  const VBH = Math.max(440, maxY + 55);
+  const mainH = opts.slideMode ? '100vh' : 'calc(100vh - 44px)';
+  const hdrHtml = opts.slideMode ? '' : '<div class="hdr"><div class="logo">ArchFlow <em>Viewer</em></div><span style="font-size:11.5px;color:var(--text3);font-family:var(--mono);margin-left:auto">generated with ArchFlow Studio</span></div>';
+
+  const SC = '<' + '/script>';
+  return `<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArchFlow Viewer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0f14;--bg2:#13151c;--bg3:#1a1d26;--bg4:#22253a;--border:#252836;--border2:#363a52;--text:#e2e4ee;--text2:#8a90b0;--text3:#4e5270;--mono:'JetBrains Mono','Fira Code',monospace;--sans:'Inter',system-ui,sans-serif;--r:8px}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans)}
+.hdr{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--border);background:var(--bg2);height:44px}
+.logo{font-size:16.5px;font-weight:600;letter-spacing:-.02em}
+.logo em{color:var(--text2);font-style:normal;font-weight:400}
+.main{display:flex;flex-direction:column;height:${mainH}}
+.tb{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:7px 13px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.fbt{display:flex;align-items:center;gap:5px;padding:4px 10px;font-size:13px;font-weight:500;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text2);cursor:pointer;transition:all .12s;position:relative;overflow:hidden}
+.fbt::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--fc,#555)}
+.fbt.active{border-color:var(--fc);color:var(--text);background:var(--bg4)}
+.fdot{width:7px;height:7px;border-radius:50%;background:var(--fc);flex-shrink:0}
+.sp-row{display:flex;gap:3px;align-items:center;margin-left:auto}
+.sbt{padding:3px 7px;font-size:11.5px;font-family:var(--mono);background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--text3);cursor:pointer}
+.sbt.active{background:var(--bg4);border-color:var(--border2);color:var(--text2)}
+.ca{flex:1;overflow:hidden;position:relative;background:var(--bg2)}
+.ca svg{width:100%;height:100%;cursor:grab}
+.ca svg.dragging{cursor:grabbing}
+.zc{position:absolute;bottom:44px;right:10px;display:flex;flex-direction:column;gap:3px;z-index:10}
+.zc button{width:26px;height:26px;padding:0;font-size:15px;line-height:1;background:var(--bg3);border:1px solid var(--border2);border-radius:5px;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.zc button:hover{color:var(--text)}
+.ip{position:absolute;top:10px;right:10px;background:rgba(13,15,20,.93);border:1px solid var(--border2);border-radius:var(--r);padding:8px 12px;min-width:185px;pointer-events:none;opacity:0;transition:opacity .2s}
+.ip.show{opacity:1}
+.it{font-size:10.5px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.ic{font-size:13px;font-weight:500;font-family:var(--mono);word-break:break-all;margin-bottom:2px}
+.ir{font-size:12px;color:var(--text2)}
+.sd{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--border2);transition:all .18s}
+.sdot.done{background:var(--sc);opacity:.38}
+.sdot.cur{background:var(--sc);transform:scale(1.5)}
+.tl{display:flex;align-items:center;padding:5px 11px;border-top:1px solid var(--border);overflow-x:auto;min-height:44px;scrollbar-width:thin;background:var(--bg2);gap:0}
+.tl-e{font-size:12.5px;color:var(--text3);width:100%;text-align:center;font-family:var(--mono)}
+.tn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 6px;border-radius:5px;cursor:pointer;flex-shrink:0}
+.tn:hover{background:var(--bg3)}
+.ts{font-size:11.5px;font-family:var(--mono);color:var(--text3);white-space:nowrap}
+.ta{font-size:10px;font-family:var(--mono);color:var(--text3);white-space:nowrap;max-width:78px;overflow:hidden;text-overflow:ellipsis}
+.tn.done .ts,.tn.done .ta{color:var(--text2)}
+.tn.cur{background:var(--bg4)}
+.tn.cur .ts{color:var(--text)}
+.tn.cur .ta{color:var(--text2)}
+.arr{font-size:10.5px;color:var(--text3);padding:0 1px;flex-shrink:0;font-family:var(--mono)}
+.arr.done{color:var(--text2)}
+.cb{display:flex;gap:5px;align-items:center;padding:5px 11px;border-top:1px solid var(--border)}
+.btn{padding:5px 13px;font-size:13.5px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text2);cursor:pointer;transition:all .14s}
+.btn:hover{color:var(--text)}
+.btn.p{background:var(--bg4);color:var(--text)}
+.btn:disabled{opacity:.35;cursor:default;pointer-events:none}
+.cs{font-size:11.5px;color:var(--text3);font-family:var(--mono);margin-left:auto}
+</style>
+</head>
+<body>
+${hdrHtml}
+<div class="main">
+<div class="tb" id="tb"></div>
+<div class="ca"><svg id="svg" viewBox="0 0 ${VBW} ${VBH}" preserveAspectRatio="xMidYMid meet"></svg>
+<div class="ip" id="ip"><div class="it" id="it2"></div><div class="ic" id="ic2"></div><div class="ir" id="ir2"></div></div>
+<div class="sd" id="sd2"></div>
+<div class="zc"><button id="zi" title="Zoom in">+</button><button id="zf" title="Fit">⊡</button><button id="zo" title="Zoom out">−</button></div>
+</div>
+<div class="tl" id="tl2"><span class="tl-e">← select a flow</span></div>
+<div class="cb">
+<button class="btn p" id="bp" disabled>▶ Play</button>
+<button class="btn" id="bpv" disabled>← Prev</button>
+<button class="btn" id="bnx" disabled>Next →</button>
+<button class="btn" id="brs" disabled>↺ Reset</button>
+<span style="font-size:11.5px;color:var(--text3);font-family:var(--mono);padding-left:4px">← → space</span>
+<span class="cs" id="cs2"></span>
+<span class="cs" style="margin-left:8px">vel.
+<button class="sbt" data-ms="2200">½×</button>
+<button class="sbt active" data-ms="1100">1×</button>
+<button class="sbt" data-ms="500">2×</button></span>
+</div></div>
+<script>
+const NODES=${NJ},CLUSTERS=${CJ},FLOWS=${FJ},EDGES=${EJ};
+const TS={edge:{fill:'#0f0c01',stroke:'#BA7517'},rp:{fill:'#05131a',stroke:'#0891b2'},svc:{fill:'#020c18',stroke:'#185FA5'},evt:{fill:'#031009',stroke:'#0F6E56'},db:{fill:'#0a0918',stroke:'#534AB7'}};const TE={edge:'🌐',rp:'🔁',svc:'⚙️',evt:'📨',db:'🗄️'};
+const NS='http://www.w3.org/2000/svg';
+const mk=(t,a={})=>{const e=document.createElementNS(NS,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);return e};
+function ep(s,t){const a=NODES[s],b=NODES[t];if(!a||!b)return{x:0,y:0};const dx=b.cx-a.cx,dy=b.cy-a.cy,hw=a.w/2,hh=a.h/2;let x=a.cx,y=a.cy;if(Math.abs(dx)*hh>Math.abs(dy)*hw){x=a.cx+Math.sign(dx)*hw;y=a.cy+dy*hw/(Math.abs(dx)||1)}else{y=a.cy+Math.sign(dy)*hh;x=a.cx+dx*hh/(Math.abs(dy)||1)}return{x,y}}
+function cep(s,t){const p1=ep(s,t),p2=ep(t,s),ns=NODES[s],nt=NODES[t];let c1,c2;if(Math.abs(ns.cy-nt.cy)<30){const dist=Math.hypot(p2.x-p1.x,p2.y-p1.y),bend=Math.max(44,dist*.38);c1={x:p1.x,y:p1.y-bend};c2={x:p2.x,y:p2.y-bend}}else{const midY=(p1.y+p2.y)/2;c1={x:p1.x,y:midY};c2={x:p2.x,y:midY}}const f=v=>Math.round(v*10)/10;return{p1,cp1:c1,cp2:c2,p2,d:'M'+f(p1.x)+','+f(p1.y)+' C'+f(c1.x)+','+f(c1.y)+' '+f(c2.x)+','+f(c2.y)+' '+f(p2.x)+','+f(p2.y)}}
+function build(){const svg=document.getElementById('svg');svg.innerHTML='';const df=mk('defs');df.innerHTML='<marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon id="ap" points="0 0,7 3.5,0 7" fill="#aaa"/></marker>';svg.appendChild(df);const gc=mk('g');for(const cl of CLUSTERS){const pts=cl.nodes.map(n=>NODES[n]).filter(Boolean);if(!pts.length)continue;const mx=Math.min(...pts.map(p=>p.cx-p.w/2))-14,xx=Math.max(...pts.map(p=>p.cx+p.w/2))+14,my=Math.min(...pts.map(p=>p.cy-p.h/2))-26,xy=Math.max(...pts.map(p=>p.cy+p.h/2))+13;const r=mk('rect',{x:mx,y:my,width:xx-mx,height:xy-my,rx:11,fill:cl.color+'0d',stroke:cl.color+'50','stroke-width':'1','stroke-dasharray':'5,4'});const t=mk('text',{x:mx+9,y:my+15,fill:cl.color+'99','font-size':'10.5','font-family':'JetBrains Mono,monospace','letter-spacing':'.07em'});t.textContent=cl.label.toUpperCase();gc.appendChild(r);gc.appendChild(t)}svg.appendChild(gc);const ge=mk('g');for(const[a,b]of EDGES){if(!NODES[a]||!NODES[b])continue;const cp=cep(a,b);ge.appendChild(mk('path',{d:cp.d,fill:'none',stroke:'#252836','stroke-width':'1','stroke-dasharray':'4,4'}))}svg.appendChild(ge);svg.appendChild(mk('g',{id:'hl'}));const gn=mk('g');for(const[id,n]of Object.entries(NODES)){const st=TS[n.sub]||TS.svc,rx=n.sub==='db'?14:7,ng=mk('g',{id:'nd-'+id});ng.appendChild(mk('rect',{x:n.cx-n.w/2,y:n.cy-n.h/2,width:n.w,height:n.h,rx,fill:st.fill,stroke:st.stroke,'stroke-width':'1.2',id:'r-'+id}));const lb=mk('text',{x:n.cx,y:n.cy+1,'text-anchor':'middle',fill:'#c6cbe0','font-size':'13','font-weight':'500','font-family':'Inter,system-ui,sans-serif','dominant-baseline':'middle'});const em=n.emoji||TE[n.sub]||'';lb.textContent=(em?em+' ':'')+n.label;ng.appendChild(lb);gn.appendChild(ng)}svg.appendChild(gn);svg.appendChild(mk('g',{id:'pkts'}))}
+let fl=null,st=-1,pl=false,pt=null,rfs=[],ms=1100;
+function clH(){rfs.forEach(r=>cancelAnimationFrame(r));rfs=[];document.getElementById('hl').innerHTML='';document.getElementById('pkts').innerHTML='';for(const id of Object.keys(NODES)){const r=document.getElementById('r-'+id);if(r){const s=TS[NODES[id].sub]||TS.svc;r.setAttribute('stroke',s.stroke);r.setAttribute('stroke-width','1.2')}}}
+function hlS(i,act){if(!fl?.steps[i])return;const s=fl.steps[i],col=fl.color,hl=document.getElementById('hl');if(!hl||!NODES[s.f])return;const targets=Array.isArray(s.t)?s.t:[s.t];for(const t of targets){if(!NODES[t])continue;const cp=cep(s.f,t);hl.appendChild(mk('path',{d:cp.d,fill:'none',stroke:col+(act?'ff':'44'),'stroke-width':act?'2':'1.3','marker-end':'url(#arr)'}));if(act){document.getElementById('ap')?.setAttribute('fill',col);aPkt(cp,col);for(const nid of[s.f,t]){const r=document.getElementById('r-'+nid);if(r){r.setAttribute('stroke',col);r.setAttribute('stroke-width','2.2')}}}}}
+function aPkt(ep,col){const pk=document.getElementById('pkts');const c=mk('circle',{r:'5',fill:col,opacity:'.9'});pk.appendChild(c);const dur=ms*.72,t0=performance.now();const bez=(p0,p1,p2,p3,t)=>Math.pow(1-t,3)*p0+3*Math.pow(1-t,2)*t*p1+3*(1-t)*t*t*p2+Math.pow(t,3)*p3;const tick=now=>{const t=Math.min((now-t0)/dur,1),e=t<.5?2*t*t:-1+(4-2*t)*t;c.setAttribute('cx',bez(ep.p1.x,ep.cp1.x,ep.cp2.x,ep.p2.x,e));c.setAttribute('cy',bez(ep.p1.y,ep.cp1.y,ep.cp2.y,ep.p2.y,e));if(t<1){const r=requestAnimationFrame(tick);rfs.push(r)}else c.remove()};const r=requestAnimationFrame(tick);rfs.push(r)}
+function gts(i){st=Math.max(-1,Math.min(fl.steps.length-1,i));clH();for(let j=0;j<=st;j++)hlS(j,j===st);rTL();rSD();rIP();rCtrl()}
+function rFB(){const tb=document.getElementById('tb');tb.innerHTML='';for(const f of FLOWS){const b=document.createElement('button');b.className='fbt'+(fl?.id===f.id?' active':'');b.style.setProperty('--fc',f.color);b.innerHTML='<span class="fdot" style="background:'+f.color+'"></span>'+f.label;b.onclick=()=>{sP();fl=f;st=-1;rFB();clH();rTL();rSD();rIP();rCtrl()};tb.appendChild(b)}}
+function rTL(){const tl=document.getElementById('tl2');if(!fl){tl.innerHTML='<span class="tl-e">← select a flow</span>';return}tl.innerHTML='';fl.steps.forEach((s,i)=>{if(i>0){const a=document.createElement('span');a.className='arr'+(i<=st?' done':'');a.textContent='→';tl.appendChild(a)}const nd=document.createElement('div');nd.className='tn'+(i<st?' done':i===st?' cur':'');const sv=document.createElement('div');sv.className='ts';sv.textContent=NODES[s.f]?.label||s.f;const ap2=document.createElement('div');ap2.className='ta';ap2.title=s.api;ap2.textContent=s.api;nd.appendChild(sv);nd.appendChild(ap2);nd.onclick=()=>{sP();gts(i)};tl.appendChild(nd);if(i===st)setTimeout(()=>nd.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}),50)})}
+function rSD(){const sd=document.getElementById('sd2');sd.innerHTML='';if(!fl)return;fl.steps.forEach((_,i)=>{const d=document.createElement('div');d.className='sdot'+(i<st?' done':i===st?' cur':'');d.style.setProperty('--sc',fl.color);sd.appendChild(d)})}
+function rIP(){const p=document.getElementById('ip');if(!fl||st<0){p.classList.remove('show');return}const s=fl.steps[st];document.getElementById('it2').textContent='step '+(st+1)+' / '+fl.steps.length;document.getElementById('ic2').textContent=s.api;document.getElementById('ic2').style.color=fl.color;document.getElementById('ir2').textContent=(NODES[s.f]?.label||s.f)+' → '+(NODES[s.t]?.label||s.t)+(s.note?' · '+s.note:'');p.classList.add('show')}
+function rCtrl(){const h=!!fl,e=fl&&st>=fl.steps.length-1;document.getElementById('bp').disabled=!h;document.getElementById('bpv').disabled=!h||st<=-1;document.getElementById('bnx').disabled=!h||e;document.getElementById('brs').disabled=!h||st===-1;document.getElementById('cs2').textContent=h?(st<0?'0 / '+fl.steps.length:(st+1)+' / '+fl.steps.length):''}
+function stP(){if(!fl)return;pl=true;document.getElementById('bp').textContent='⏸ Pause';if(st>=fl.steps.length-1)gts(-1);const nx=()=>{if(!pl)return;if(st>=fl.steps.length-1){sP();return}gts(st+1);pt=setTimeout(nx,ms)};pt=setTimeout(nx,280)}
+function sP(){pl=false;if(pt){clearTimeout(pt);pt=null}document.getElementById('bp').textContent='▶ Play'}
+document.getElementById('bp').onclick=()=>pl?sP():stP();
+document.getElementById('bpv').onclick=()=>{sP();gts(st-1)};
+document.getElementById('bnx').onclick=()=>{sP();gts(st+1)};
+document.getElementById('brs').onclick=()=>{sP();gts(-1)};
+document.querySelectorAll('.sbt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sbt').forEach(x=>x.classList.remove('active'));b.classList.add('active');ms=parseInt(b.dataset.ms)});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){sP();gts(st+1)}else if(e.key==='ArrowLeft'){sP();gts(st-1)}else if(e.key===' '){e.preventDefault();pl?sP():stP()}});
+build();rFB();rTL();rSD();rIP();rCtrl();
+{const svg=document.getElementById('svg');let bvb=null,vb=null,drag=null;function gvb(){const b=svg.viewBox.baseVal;return{x:b.x,y:b.y,w:b.width,h:b.height}}function svb(v){svg.setAttribute('viewBox',v.x+' '+v.y+' '+v.w+' '+v.h)}function za(cx,cy,f){const c=vb||gvb();const nw=c.w*f,nh=c.h*f;vb={x:c.x+cx*c.w-cx*nw,y:c.y+cy*c.h-cy*nh,w:nw,h:nh};svb(vb)}bvb=gvb();svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();za((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,e.deltaY>0?1.12:1/1.12)},{passive:false});svg.addEventListener('mousedown',e=>{if(e.button!==0)return;e.preventDefault();const c=vb||gvb();drag={sx:e.clientX,sy:e.clientY,vb:{...c}};svg.classList.add('dragging')});window.addEventListener('mousemove',e=>{if(!drag)return;const r=svg.getBoundingClientRect();vb={...drag.vb,x:drag.vb.x-(e.clientX-drag.sx)*drag.vb.w/r.width,y:drag.vb.y-(e.clientY-drag.sy)*drag.vb.h/r.height};svb(vb)});window.addEventListener('mouseup',()=>{drag=null;svg.classList.remove('dragging')});svg.addEventListener('dblclick',()=>{if(bvb){vb=null;svb(bvb)}});document.getElementById('zi').onclick=()=>za(.5,.5,1/1.25);document.getElementById('zo').onclick=()=>za(.5,.5,1.25);document.getElementById('zf').onclick=()=>{if(bvb){vb=null;svb(bvb)}}}
+${SC}
+</body>
+</html>`;
+}
+
+async function exportViewer() {
+  if (!parsedData?.flows.length) { alert('Render the DSL before exporting.'); return; }
+  const html = _buildViewerHtml();
+  const blob = new Blob([html], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const dlSlug = sessionSuggestedName().toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'archflow';
+  a.download = `${dlSlug}.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+
+  if (getS3Cfg()) {
+    const slug = sessionSuggestedName()
+      .toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'archflow';
+    const key = `archiflow-exports/${slug}.html`;
+    const el = document.getElementById('autosaveStatus');
+    if (el) el.textContent = '● uploading export to S3…';
+    try {
+      await s3Req('PUT', key, html, 'text/html; charset=utf-8');
+      if (el) el.textContent = `☁ export → ${key}`;
+    } catch(e) {
+      if (el) el.textContent = '⚠ export S3 failed: ' + e.message;
+    }
+  }
+}
+
+async function exportSlide() {
+  if (!parsedData?.flows.length) { alert('Render the DSL before exporting.'); return; }
+  const viewerHtml = _buildViewerHtml({ slideMode: true });
+  const escaped = viewerHtml.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const name = sessionSuggestedName() || 'ArchFlow';
+  const slide = `<!-- ArchFlow: ${name} -->\n<div class="slide" style="padding:0">\n  <iframe srcdoc="${escaped}" style="position:absolute;inset:0;width:100%;height:100%;border:none" loading="lazy"></iframe>\n</div>`;
+  try {
+    await navigator.clipboard.writeText(slide);
+    const btn = document.getElementById('btnSlide');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 2000);
+  } catch(e) {
+    alert('Clipboard not available. Try from a browser tab (not file://).');
+  }
+}
+
+/* ════════════════════════════════════════════
+   DEFAULT DSL
+════════════════════════════════════════════ */
+document.getElementById('dslEd').value = `# E-commerce backend — esempio
+
+node gw   "API Gateway"      type:edge
+node auth "Auth Service"     type:svc
+node usr  "Users Service"    type:svc
+node ord  "Orders Service"   type:svc
+node pay  "Payments"         type:svc
+node ntf  "Notifications"    type:evt
+node adb  "Auth DB"          type:db
+node udb  "Users DB"         type:db
+node odb  "Orders DB"        type:db
+node pdb  "Payments DB"      type:db
+
+cluster "Edge"               [gw]                  color:#BA7517
+cluster "Application layer"  [auth, usr, ord, pay] color:#185FA5
+cluster "Event bus"          [ntf]                 color:#0F6E56
+cluster "Data layer"         [adb, udb, odb, pdb]  color:#534AB7
+
+flow login "User Login" color:#EF9F27
+  gw   -> auth "POST /auth/login"      note:"user credentials"
+  auth -> adb  "SELECT credentials"
+  adb  -> auth "{ hash, userId }"
+  auth -> usr  "GET /users/:id"
+  usr  -> udb  "SELECT user"
+  udb  -> usr  "{ user }"
+  usr  -> auth "{ profile }"
+  auth -> gw   "200 { token: JWT }"
+
+flow order "Place Order" color:#5DCAA5
+  gw   -> ord  "POST /orders"
+  ord  -> auth "GET /auth/verify"
+  auth -> ord  "{ userId }"
+  ord  -> usr  "GET /users/:id"
+  usr  -> udb  "SELECT user"
+  udb  -> usr  "{ user }"
+  usr  -> ord  "{ user }"
+  ord  -> pay  "POST /payments/hold"
+  pay  -> pdb  "INSERT hold"
+  pdb  -> pay  "{ holdId }"
+  pay  -> ord  "{ holdId }"
+  ord  -> odb  "INSERT order"
+  ord  -> ntf  "order.created event"
+  ord  -> gw   "201 { orderId }"
+
+flow confirm "Confirm Payment" color:#AFA9EC
+  gw   -> pay  "POST /payments/:id/confirm"  note:"payment confirmation"
+  pay  -> pdb  "UPDATE status=PAID"
+  pdb  -> pay  "OK"
+  pay  -> ord  "PATCH /orders/:id/confirm"
+  ord  -> odb  "UPDATE status=CONFIRMED"
+  odb  -> ord  "OK"
+  ord  -> ntf  "order.confirmed event"
+  pay  -> gw   "200 { status: paid }"`;
+
+/* ════════════════════════════════════════════
+   SESSION MANAGER + S3 SYNC
+════════════════════════════════════════════ */
+
+/* ── Local helpers ── */
+function getSessions() {
+  try { return JSON.parse(localStorage.getItem('archiflow_sessions') || '[]'); }
+  catch { return []; }
+}
+function saveSessions(list) { localStorage.setItem('archiflow_sessions', JSON.stringify(list)); }
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' })
+    + ' ' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+}
+
+function sessionSuggestedName() {
+  const m = document.getElementById('dslEd').value.match(/cluster\s+"([^"]+)"/);
+  return m ? m[1] : 'Architecture ' + new Date().toLocaleDateString('en-GB');
+}
+
+/* ── S3 config ── */
+function getS3Cfg() {
+  try { return JSON.parse(localStorage.getItem('archiflow_s3') || 'null'); }
+  catch { return null; }
+}
+
+function s3Status(msg, ok) {
+  const el = document.getElementById('s3Status');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = ok === true ? 'var(--green)' : ok === false ? 'var(--red)' : 'var(--text3)';
+}
+
+/* ── AWS Signature V4 (Web Crypto) ── */
+const _enc = new TextEncoder();
+
+async function _sha256hex(data) {
+  const buf = typeof data === 'string' ? _enc.encode(data) : data;
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function _hmac(key, data) {
+  const kb = typeof key === 'string' ? _enc.encode(key) : key;
+  const db = typeof data === 'string' ? _enc.encode(data) : data;
+  const k = await crypto.subtle.importKey('raw', kb, { name:'HMAC', hash:'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, db));
+}
+
+async function _sigKey(secret, date, region, service) {
+  return _hmac(await _hmac(await _hmac(await _hmac('AWS4' + secret, date), region), service), 'aws4_request');
+}
+
+async function s3Req(method, objectKey, body, contentType) {
+  const cfg = getS3Cfg();
+  if (!cfg?.endpoint || !cfg?.bucket || !cfg?.accessKey || !cfg?.secretKey)
+    throw new Error('S3 not configured');
+
+  const bodyBytes = body != null ? _enc.encode(typeof body === 'string' ? body : JSON.stringify(body)) : new Uint8Array(0);
+  const payloadHash = await _sha256hex(bodyBytes);
+
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const region = cfg.region || 'us-east-1';
+
+  const endpoint = cfg.endpoint.replace(/\/$/, '');
+  const bucket = cfg.bucket;
+  const urlStr = objectKey
+    ? `${endpoint}/${bucket}/${objectKey}`
+    : `${endpoint}/${bucket}?prefix=archiflow%2F`;
+
+  const url = new URL(urlStr);
+  const host = url.host;
+  const path = url.pathname;
+  const qs = url.search.slice(1);
+
+  const hdrs = {
+    'content-type': contentType || (body != null ? 'application/json; charset=utf-8' : 'application/octet-stream'),
+    'host': host,
+    'x-amz-content-sha256': payloadHash,
+    'x-amz-date': amzDate,
+  };
+
+  const sortedNames = Object.keys(hdrs).sort();
+  const canonHdrs = sortedNames.map(k => `${k}:${hdrs[k]}\n`).join('');
+  const signedHdrs = sortedNames.join(';');
+
+  const canonQS = qs.split('&').filter(Boolean)
+    .map(p => { const [k, v=''] = p.split('='); return `${k}=${v}`; })
+    .sort().join('&');
+
+  const canonReq = [method, path, canonQS, canonHdrs, signedHdrs, payloadHash].join('\n');
+  const credScope = `${dateStamp}/${region}/s3/aws4_request`;
+  const sts = ['AWS4-HMAC-SHA256', amzDate, credScope, await _sha256hex(canonReq)].join('\n');
+
+  const sigKey = await _sigKey(cfg.secretKey, dateStamp, region, 's3');
+  const sigBytes = await _hmac(sigKey, sts);
+  const sig = Array.from(sigBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+
+  const fetchHdrs = {};
+  for (const k of sortedNames) if (k !== 'host') fetchHdrs[k] = hdrs[k];
+  fetchHdrs['Authorization'] = `AWS4-HMAC-SHA256 Credential=${cfg.accessKey}/${credScope}, SignedHeaders=${signedHdrs}, Signature=${sig}`;
+
+  return fetch(url.toString(), { method, headers: fetchHdrs, body: body != null ? bodyBytes : undefined });
+}
+
+async function s3Put(sess) {
+  const res = await s3Req('PUT', `archiflow/${sess.id}.json`, JSON.stringify(sess));
+  if (!res.ok) throw new Error(`PUT ${res.status}: ${await res.text()}`);
+}
+
+async function s3Delete(sessId) {
+  const res = await s3Req('DELETE', `archiflow/${sessId}.json`, null);
+  if (!res.ok && res.status !== 404) throw new Error(`DELETE ${res.status}`);
+}
+
+async function s3ListAndFetch() {
+  const res = await s3Req('GET', null, null);
+  if (!res.ok) throw new Error(`LIST ${res.status}: ${await res.text()}`);
+  const xml = new DOMParser().parseFromString(await res.text(), 'application/xml');
+  const keys = [...xml.querySelectorAll('Contents Key')].map(el => el.textContent).filter(k => k.endsWith('.json'));
+  return Promise.all(keys.map(async key => {
+    const r = await s3Req('GET', key, null);
+    if (!r.ok) throw new Error(`GET ${key}: ${r.status}`);
+    return r.json();
+  }));
+}
+
+/* ── Session UI ── */
+function openSessions() {
+  const cfg = getS3Cfg();
+  if (cfg) {
+    document.getElementById('s3Endpoint').value  = cfg.endpoint  || '';
+    document.getElementById('s3Bucket').value    = cfg.bucket    || '';
+    document.getElementById('s3AccessKey').value = cfg.accessKey || '';
+    document.getElementById('s3SecretKey').value = cfg.secretKey || '';
+  }
+  renderSessionsList();
+  document.getElementById('sessOverlay').style.display = 'flex';
+}
+
+function closeSessions() {
+  document.getElementById('sessOverlay').style.display = 'none';
+}
+
+function toggleS3Panel() {
+  const p = document.getElementById('sessS3Cfg');
+  p.style.display = p.style.display === 'none' ? '' : 'none';
+}
+
+function saveS3Config() {
+  const cfg = {
+    endpoint:  document.getElementById('s3Endpoint').value.trim(),
+    bucket:    document.getElementById('s3Bucket').value.trim(),
+    accessKey: document.getElementById('s3AccessKey').value.trim(),
+    secretKey: document.getElementById('s3SecretKey').value.trim(),
+    region:    'us-east-1',
+  };
+  if (!cfg.endpoint || !cfg.bucket || !cfg.accessKey || !cfg.secretKey) {
+    s3Status('Fill in all fields', false); return;
+  }
+  localStorage.setItem('archiflow_s3', JSON.stringify(cfg));
+  s3Status('✓ Configuration saved', true);
+}
+
+async function syncFromS3() {
+  s3Status('● syncing...', null);
+  try {
+    const remote = await s3ListAndFetch();
+    const local = getSessions();
+    const map = new Map(local.map(s => [s.id, s]));
+    let added = 0;
+    for (const sess of remote) {
+      if (!map.has(sess.id) || map.get(sess.id).ts < sess.ts) {
+        map.set(sess.id, sess); added++;
+      }
+    }
+    saveSessions([...map.values()].sort((a, b) => b.ts - a.ts));
+    renderSessionsList();
+    s3Status(`✓ ${added} updated`, true);
+  } catch(e) {
+    s3Status('✗ ' + e.message, false);
+  }
+}
+
+function renderSessionsList() {
+  const list = getSessions();
+  const el = document.getElementById('sessList');
+  const s3 = !!getS3Cfg();
+  if (!list.length) {
+    el.innerHTML = '<div class="sess-empty">No saved sessions.<br>Click "+ Save current" to get started.</div>';
+    return;
+  }
+  el.innerHTML = '';
+  for (const sess of list) {
+    const item = document.createElement('div');
+    item.className = 'sess-item' + (sess.isAutosave ? ' sess-autosave' : '');
+    const msgCount = (sess.history || []).filter(m => m.role === 'user').length;
+    const cloud = s3 ? `<span style="font-size:11.5px;color:var(--text3);font-family:var(--mono)" title="Saved to S3">☁</span>` : '';
+    const badge = sess.isAutosave ? `<span style="font-size:10.5px;background:var(--border);color:var(--text3);padding:1px 5px;border-radius:3px;margin-left:5px;vertical-align:middle">auto</span>` : '';
+    item.innerHTML = `
+      <div class="sess-info" style="cursor:pointer;flex:1;min-width:0">
+        <div class="sess-name">${sess.name}${badge} ${cloud}</div>
+        <div class="sess-meta">${fmtDate(sess.ts)} · ${msgCount} msg</div>
+      </div>
+      <button class="btn sess-rename" title="Rename" style="font-size:13.5px;padding:3px 7px">✏</button>
+      <button class="btn" style="font-size:12.5px;padding:3px 10px">Load</button>
+      <button class="sess-del">✕</button>`;
+    item.querySelector('.sess-info').onclick    = () => loadSession(sess.id);
+    item.querySelector('.sess-rename').onclick  = (e) => { e.stopPropagation(); renameSession(sess.id); };
+    item.querySelectorAll('.btn')[1].onclick    = () => loadSession(sess.id);
+    item.querySelector('.sess-del').onclick     = (e) => { e.stopPropagation(); deleteSession(sess.id); };
+    el.appendChild(item);
+  }
+}
+
+const AUTOSAVE_ID = '__autosave__';
+let s3AutosaveTimer;
+let currentSessionId = localStorage.getItem('archiflow_current_session') || null;
+
+function setCurrentSession(id) {
+  currentSessionId = id;
+  if (id) localStorage.setItem('archiflow_current_session', id);
+  else localStorage.removeItem('archiflow_current_session');
+}
+
+async function autoSaveDSL() {
+  const dsl = document.getElementById('dslEd').value.trim();
+  if (!dsl) return;
+  const now = new Date();
+  const hhmm = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const el = document.getElementById('autosaveStatus');
+
+  // If a named session is open, save directly into it
+  if (currentSessionId) {
+    const list = getSessions();
+    const sess = list.find(s => s.id === currentSessionId);
+    if (sess) {
+      sess.dsl = dsl;
+      sess.history = [...history];
+      sess.ts = now.getTime();
+      saveSessions(list);
+      if (el) el.textContent = `✓ ${sess.name} · ${hhmm}`;
+      if (getS3Cfg()) {
+        clearTimeout(s3AutosaveTimer);
+        s3AutosaveTimer = setTimeout(async () => {
+          try { await s3Put(sess); if (el) el.textContent = `✓ ${sess.name} · ${hhmm} ☁`; }
+          catch(e) { if (el) el.textContent = `⚠ local only (${e.message})`; }
+        }, 5000);
+      }
+      return;
+    }
+    // session was deleted, fall through to generic autosave
+    setCurrentSession(null);
+  }
+
+  // No named session open: use the generic autosave slot
+  const sess = {
+    id: AUTOSAVE_ID,
+    name: 'Autosave · ' + hhmm,
+    ts: now.getTime(),
+    isAutosave: true,
+    dsl,
+    history: [...history],
+  };
+  const list = getSessions().filter(s => s.id !== AUTOSAVE_ID);
+  list.unshift(sess);
+  saveSessions(list);
+  if (el) el.textContent = '✓ autosaved ' + hhmm;
+
+  if (getS3Cfg()) {
+    clearTimeout(s3AutosaveTimer);
+    s3AutosaveTimer = setTimeout(async () => {
+      try { await s3Put(sess); if (el) el.textContent = '✓ autosaved ' + hhmm + ' ☁'; }
+      catch(e) { if (el) el.textContent = '⚠ local only (' + e.message + ')'; }
+    }, 5000);
+  }
+}
+
+function renameSession(id) {
+  const list = getSessions();
+  const sess = list.find(s => s.id === id);
+  if (!sess) return;
+  const name = prompt('Rename session:', sess.isAutosave ? '' : sess.name);
+  if (!name?.trim()) return;
+  sess.name = name.trim();
+  if (sess.isAutosave) {
+    sess.isAutosave = false;
+    const newId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (currentSessionId === id) setCurrentSession(newId);
+    sess.id = newId;
+  }
+  saveSessions(list);
+  renderSessionsList();
+}
+
+async function saveCurrentSession() {
+  const name = prompt('Session name:', sessionSuggestedName());
+  if (!name?.trim()) return;
+  const sess = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name: name.trim(),
+    ts: Date.now(),
+    dsl: document.getElementById('dslEd').value,
+    history: [...history],
+  };
+  const list = getSessions();
+  list.unshift(sess);
+  saveSessions(list);
+  setCurrentSession(sess.id);
+  renderSessionsList();
+
+  if (getS3Cfg()) {
+    s3Status('● uploading to S3...', null);
+    document.getElementById('sessS3Cfg').style.display = '';
+    try { await s3Put(sess); s3Status('☁ saved to S3', true); }
+    catch(e) { s3Status('✗ S3: ' + e.message, false); }
+  }
+}
+
+function loadSession(id) {
+  const sess = getSessions().find(s => s.id === id);
+  if (!sess) return;
+  document.getElementById('dslEd').value = sess.dsl;
+  updateHighlight();
+  history = [...(sess.history || [])];
+  localStorage.setItem('archiflow_dsl', sess.dsl);
+  localStorage.setItem('archiflow_history', JSON.stringify(history));
+  setCurrentSession(sess.isAutosave ? null : id);
+  document.getElementById('msgs').innerHTML = '';
+  const n = history.filter(m => m.role === 'user').length;
+  addMsg('assistant', `Session "${sess.name}" loaded · ${n} ${n === 1 ? 'message' : 'messages'}. Mimir has the full context.`);
+  renderDSL();
+  closeSessions();
+}
+
+async function deleteSession(id) {
+  const sess = getSessions().find(s => s.id === id);
+  if (!sess || !confirm(`Delete "${sess.name}"?`)) return;
+  saveSessions(getSessions().filter(s => s.id !== id));
+  renderSessionsList();
+  if (getS3Cfg()) {
+    try { await s3Delete(id); }
+    catch(e) { s3Status('✗ S3 delete: ' + e.message, false); }
+  }
+}
+
+/* ════════════════════════════════════════════
+   ZOOM / PAN
+════════════════════════════════════════════ */
+{
+  const svg = document.getElementById('previewSvg');
+  let baseVB = null; // { x, y, w, h } set by buildSVG
+  let vb     = null; // current zoomed/panned view (null = same as base)
+  let drag   = null; // { startX, startY, vbX, vbY }
+
+  function getVB() {
+    const b = svg.viewBox.baseVal;
+    return { x: b.x, y: b.y, w: b.width, h: b.height };
+  }
+  function setVB(v) {
+    svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+  }
+  function toSVGCoords(clientX, clientY, v) {
+    const r = svg.getBoundingClientRect();
+    return {
+      x: v.x + (clientX - r.left) * (v.w / r.width),
+      y: v.y + (clientY - r.top)  * (v.h / r.height),
+    };
+  }
+
+  // called by buildSVG after setting viewBox
+  window._zoomReset = () => { baseVB = getVB(); vb = null; };
+  // preserve current view across a buildSVG call
+  window._zoomSave    = () => vb || getVB();
+  window._zoomRestore = (saved) => { vb = saved; setVB(vb); };
+
+  function zoomAround(cx, cy, factor) {
+    const cur = vb || getVB();
+    const px = cur.x + cx * cur.w;
+    const py = cur.y + cy * cur.h;
+    const nw = cur.w * factor;
+    const nh = cur.h * factor;
+    vb = { x: px - cx * nw, y: py - cy * nh, w: nw, h: nh };
+    setVB(vb);
+  }
+
+  function svgScale(v) {
+    const r = svg.getBoundingClientRect();
+    return Math.min(r.width / v.w, r.height / v.h);
+  }
+  function svgOffset(v) {
+    const r = svg.getBoundingClientRect();
+    const s = svgScale(v);
+    return { x: (r.width - v.w * s) / 2, y: (r.height - v.h * s) / 2 };
+  }
+
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    const cur = vb || getVB();
+    const r = svg.getBoundingClientRect();
+    const s = svgScale(cur);
+    const off = svgOffset(cur);
+    const cx = (e.clientX - r.left - off.x) / (cur.w * s);
+    const cy = (e.clientY - r.top  - off.y) / (cur.h * s);
+    zoomAround(cx, cy, e.deltaY > 0 ? 1.12 : 1 / 1.12);
+  }, { passive: false });
+
+  let rband = null;
+
+  svg.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    if (e.shiftKey) {
+      const pt = clientToSVG(e.clientX, e.clientY);
+      rband = { x0: pt.x, y0: pt.y };
+      svg.classList.add('rband');
+      const sb = document.getElementById('sel-band');
+      if (sb) sb.innerHTML = '';
+    } else {
+      selectedNodes.clear();
+      updateNodeSelection();
+      const cur = vb || getVB();
+      drag = { startX: e.clientX, startY: e.clientY, vbX: cur.x, vbY: cur.y, vb: { ...cur } };
+      svg.classList.add('dragging');
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (rband) {
+      const pt = clientToSVG(e.clientX, e.clientY);
+      const rx = Math.min(rband.x0, pt.x), ry = Math.min(rband.y0, pt.y);
+      const rw = Math.abs(pt.x - rband.x0), rh = Math.abs(pt.y - rband.y0);
+      const sb = document.getElementById('sel-band');
+      if (sb) {
+        sb.innerHTML = '';
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', rx); rect.setAttribute('y', ry);
+        rect.setAttribute('width', rw); rect.setAttribute('height', rh);
+        rect.setAttribute('fill', 'rgba(99,179,237,0.08)');
+        rect.setAttribute('stroke', '#63b3ed');
+        rect.setAttribute('stroke-width', '1');
+        rect.setAttribute('stroke-dasharray', '4,3');
+        rect.setAttribute('pointer-events', 'none');
+        sb.appendChild(rect);
+      }
+      return;
+    }
+    if (!drag) return;
+    const pxPerSVG = svgScale(drag.vb);
+    vb = {
+      ...drag.vb,
+      x: drag.vbX - (e.clientX - drag.startX) / pxPerSVG,
+      y: drag.vbY - (e.clientY - drag.startY) / pxPerSVG,
+    };
+    setVB(vb);
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (rband) {
+      const pt = clientToSVG(e.clientX, e.clientY);
+      const x0 = Math.min(rband.x0, pt.x), x1 = Math.max(rband.x0, pt.x);
+      const y0 = Math.min(rband.y0, pt.y), y1 = Math.max(rband.y0, pt.y);
+      rband = null;
+      svg.classList.remove('rband');
+      const sb = document.getElementById('sel-band');
+      if (sb) sb.innerHTML = '';
+      if (x1 - x0 > 4 || y1 - y0 > 4) {
+        for (const [id, n] of Object.entries(layoutNodes)) {
+          if (n.cx >= x0 && n.cx <= x1 && n.cy >= y0 && n.cy <= y1)
+            selectedNodes.add(id);
+        }
+        updateNodeSelection();
+      }
+      return;
+    }
+    drag = null;
+    svg.classList.remove('dragging');
+  });
+
+  svg.addEventListener('dblclick', () => {
+    if (baseVB) { vb = null; setVB(baseVB); }
+  });
+
+  document.getElementById('zoomIn').onclick  = () => zoomAround(0.5, 0.5, 1/1.25);
+  document.getElementById('zoomOut').onclick = () => zoomAround(0.5, 0.5, 1.25);
+  document.getElementById('zoomFit').onclick = () => { if (baseVB) { vb = null; setVB(baseVB); } };
+}
+
+/* ════════════════════════════════════════════
+   DRAG NODE + MULTI-SELECT
+════════════════════════════════════════════ */
+function clientToSVG(clientX, clientY) {
+  const svg = document.getElementById('previewSvg');
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  // preserveAspectRatio="xMidYMid meet" scales uniformly and centers content
+  const scale = Math.min(r.width / vb.width, r.height / vb.height);
+  const offsetX = (r.width  - vb.width  * scale) / 2;
+  const offsetY = (r.height - vb.height * scale) / 2;
+  return {
+    x: vb.x + (clientX - r.left - offsetX) / scale,
+    y: vb.y + (clientY - r.top  - offsetY) / scale,
+  };
+}
+
+let selectedNodes = new Set();
+
+function updateNodeSelection() {
+  for (const id of Object.keys(layoutNodes)) {
+    const r = document.getElementById('r-' + id);
+    if (!r) continue;
+    const st = TYPE_STYLE[layoutNodes[id].sub] || TYPE_STYLE.svc;
+    if (selectedNodes.has(id)) {
+      r.setAttribute('stroke', '#e2e4ee');
+      r.setAttribute('stroke-width', '2.2');
+      r.setAttribute('stroke-dasharray', '5,2');
+    } else {
+      r.setAttribute('stroke', st.stroke);
+      r.setAttribute('stroke-width', '1.2');
+      r.removeAttribute('stroke-dasharray');
+    }
+  }
+}
+
+function updateNodePosInDSL(id, cx, cy) {
+  const ta = document.getElementById('dslEd');
+  const rx = Math.round(cx), ry = Math.round(cy);
+  ta.value = ta.value.split('\n').map(line => {
+    if (!line.match(new RegExp(`^node\\s+${id}\\s+`))) return line;
+    return line.replace(/\s+pos:-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?/, '') + ` pos:${rx},${ry}`;
+  }).join('\n');
+  updateHighlight();
+  localStorage.setItem('archiflow_dsl', ta.value);
+  autoSaveDSL();
+}
+
+let _nodeDrag = null;
+
+function _startNodeDrag(e) {
+  const pt = clientToSVG(e.clientX, e.clientY);
+  const ids = [...selectedNodes];
+  const origins = {};
+  for (const id of ids) {
+    origins[id] = { cx: layoutNodes[id].cx, cy: layoutNodes[id].cy };
+    const ng = document.getElementById('nd-' + id);
+    if (ng) ng.style.cursor = 'grabbing';
+  }
+  _nodeDrag = { ids, origins, ptStart: pt, dx: 0, dy: 0, moved: false };
+}
+
+window.addEventListener('mousemove', e => {
+  if (!_nodeDrag) return;
+  const pt = clientToSVG(e.clientX, e.clientY);
+  const dx = pt.x - _nodeDrag.ptStart.x;
+  const dy = pt.y - _nodeDrag.ptStart.y;
+  _nodeDrag.dx = dx; _nodeDrag.dy = dy;
+  _nodeDrag.moved = Math.hypot(dx, dy) > 3;
+  for (const id of _nodeDrag.ids) {
+    const ng = document.getElementById('nd-' + id);
+    if (ng) ng.setAttribute('transform', `translate(${dx},${dy})`);
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  if (!_nodeDrag) return;
+  const { ids, origins, dx, dy, moved } = _nodeDrag;
+  _nodeDrag = null;
+  for (const id of ids) {
+    const ng = document.getElementById('nd-' + id);
+    if (ng) { ng.style.cursor = 'grab'; ng.removeAttribute('transform'); }
+  }
+  if (!moved) return;
+  for (const id of ids) {
+    layoutNodes[id].cx = origins[id].cx + dx;
+    layoutNodes[id].cy = origins[id].cy + dy;
+    updateNodePosInDSL(id, layoutNodes[id].cx, layoutNodes[id].cy);
+  }
+  const savedView = window._zoomSave?.();
+  buildSVG(parsedData, layoutNodes);
+  if (savedView) window._zoomRestore?.(savedView);
+});
+
+/* ════════════════════════════════════════════
+   EVENT BINDINGS
+════════════════════════════════════════════ */
+document.getElementById('btnRender').onclick = renderDSL;
+document.getElementById('btnSlide').onclick = exportSlide;
+document.getElementById('btnExport').onclick = exportViewer;
+document.getElementById('btnSessions').onclick  = openSessions;
+document.getElementById('sessSaveBtn').onclick  = saveCurrentSession;
+document.getElementById('sessCloseBtn').onclick = closeSessions;
+document.getElementById('sessS3Btn').onclick    = toggleS3Panel;
+document.getElementById('s3SaveCfgBtn').onclick = saveS3Config;
+document.getElementById('s3SyncBtn').onclick    = syncFromS3;
+document.getElementById('sessOverlay').addEventListener('click', e => { if (e.target === document.getElementById('sessOverlay')) closeSessions(); });
+document.getElementById('btnSend').onclick = () => sendChat(document.getElementById('chatIn').value);
+document.getElementById('chatIn').addEventListener('keydown', e => {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendChat(e.target.value); }
+});
+document.getElementById('btnRef').onclick = () => {
+  const msgs = document.getElementById('msgs');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  const rl = document.createElement('div'); rl.className = 'msg-role'; rl.textContent = 'assistant';
+  const bd = document.createElement('div'); bd.className = 'msg-body'; bd.textContent = 'DSL Syntax Reference';
+  const code = document.createElement('pre'); code.className = 'msg-code';
+  code.style.cssText = 'color:var(--text2);max-height:420px;overflow-y:auto';
+  code.innerHTML = highlightDSL(DSL_REF);
+  div.appendChild(rl); div.appendChild(bd); div.appendChild(code);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+};
+document.getElementById('btnPlay').onclick  = () => playing ? stopPlay() : startPlay();
+document.getElementById('btnPrev').onclick  = () => { stopPlay(); goToStep(curStep-1); };
+document.getElementById('btnNext').onclick  = () => { stopPlay(); goToStep(curStep+1); };
+document.getElementById('btnReset').onclick = () => { stopPlay(); goToStep(-1); };
+document.querySelectorAll('.sbt').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.sbt').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    stepMs = parseInt(b.dataset.ms);
+  };
+});
+document.addEventListener('keydown', e => {
+  const active = document.activeElement;
+  if (active === document.getElementById('chatIn')) return;
+  if (active === document.getElementById('dslEd')) return;
+  if (e.key==='ArrowRight')      { stopPlay(); goToStep(curStep+1); }
+  else if (e.key==='ArrowLeft')  { stopPlay(); goToStep(curStep-1); }
+  else if (e.key===' ')          { e.preventDefault(); playing ? stopPlay() : startPlay(); }
+});
+
+/* ── Session persistence ── */
+const DEFAULT_DSL = document.getElementById('dslEd').value;
+
+function newSession() {
+  if (!confirm('Start a new session? The current DSL and chat history will be cleared.')) return;
+  localStorage.removeItem('archiflow_dsl');
+  localStorage.removeItem('archiflow_history');
+  setCurrentSession(null);
+  history = [];
+  document.getElementById('dslEd').value = DEFAULT_DSL;
+  updateHighlight();
+  document.getElementById('msgs').innerHTML = '';
+  addMsg('assistant', 'New session started. Describe your architecture!');
+  renderDSL();
+}
+
+function restoreSession() {
+  // Validate that the tracked session still exists
+  if (currentSessionId) {
+    const exists = getSessions().find(s => s.id === currentSessionId);
+    if (!exists) setCurrentSession(null);
+  }
+
+  const savedDSL = localStorage.getItem('archiflow_dsl');
+  const savedHistory = localStorage.getItem('archiflow_history');
+
+  if (savedDSL) {
+    document.getElementById('dslEd').value = savedDSL;
+    updateHighlight();
+  }
+
+  if (savedHistory) {
+    try {
+      history = JSON.parse(savedHistory);
+      const n = history.filter(m => m.role === 'user').length;
+      addMsg('assistant', `Session restored · ${n} previous ${n === 1 ? 'message' : 'messages'}. Mimir has the full context.`);
+    } catch(e) {
+      history = [];
+    }
+  }
+}
+
+document.getElementById('btnNewSession').onclick = newSession;
+
+// initial render
+renderKeyBar();
+restoreSession();
+updateHighlight();
+renderDSL();
+</script>
+</body>
+</html>
