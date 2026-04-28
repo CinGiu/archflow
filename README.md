@@ -4,7 +4,7 @@ A browser-based tool for creating and animating microservice architecture diagra
 
 **Live version:** [https://archflow.s3.cubbit.eu/index.html](https://archflow.s3.cubbit.eu/index.html)
 
-![ArchFlow Studio](../screen/archflow-studio.jpg)
+![ArchFlow Studio](screen/archflow-studio.jpg)
 
 ---
 
@@ -123,7 +123,7 @@ flow login "User Login" color:#EF9F27
 
 Use **Export HTML** to generate a self-contained viewer file with the diagram data baked in — no API key or internet connection required. Share it as a standalone file.
 
-![ArchFlow Viewer](../screen/visualizer.jpg)
+![ArchFlow Viewer](screen/visualizer.jpg)
 
 ---
 
